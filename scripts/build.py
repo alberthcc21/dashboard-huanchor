@@ -5,7 +5,7 @@ archivos guardados en datos/. Si un archivo mensual se vuelve a subir con el
 mismo nombre, reemplaza al anterior; los días repetidos se quedan con el último
 archivo leído (orden alfabético de la ruta).
 """
-import csv, datetime as dt, json, re, shutil, sys, warnings
+import calendar, csv, datetime as dt, json, re, shutil, sys, warnings
 from pathlib import Path
 
 import openpyxl
@@ -305,8 +305,7 @@ def leer_resumen_fp(p):
             f, real = ws.cell(9, c).value, num(ws.cell(11, c).value)
             # Algunas hojas traen columnas con totales mensuales: solo se aceptan valores posibles en un día.
             if isinstance(f, dt.datetime) and real and real <= POT_EFECTIVA_MW * 24 * 1.1:
-                out[iso(f)] = {'fecha': iso(f), 'total_mwh': r(real, 2), 'proy_mwh': r(num(ws.cell(10, c).value), 2),
-                               'fp_pct': r((num(ws.cell(12, c).value) or 0) * 100, 2)}
+                out.setdefault(iso(f), {'fecha': iso(f)}).update({'total_mwh': r(real, 2), 'fp_pct': r((num(ws.cell(12, c).value) or 0) * 100, 2)})
     return list(out.values())
 
 
@@ -346,7 +345,6 @@ def main():
     for p in files('registro_mensual', '.xlsx'):
         for x in safe(leer_registro_mensual, p) or []:
             diario[x['fecha']] = {**diario.get(x['fecha'], {}), **x}
-    w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
 
     yura = None
     for p in files('reporte_semanal', '.xlsx'):
@@ -367,6 +365,16 @@ def main():
                 for m, a, b, c, d, e in zip(mensual['meses'] + ['TOTAL'], mensual['real_gwh'] + [None], mensual['proy_gwh'] + [None],
                                             mensual['anterior_gwh'] + [None], mensual['sein_gwh'] + [None], mensual['gen_proy_pct'])]
     w('mensual.json', rows)
+    # Proyectada diaria = proyección del mes (tabla Producción mensual del registro diario) / días del mes.
+    # No se usa la fila "Energía PROYECTADA" del resumen semanal: en DICIEMBRE 2026 divide entre 30.
+    if mensual:
+        for i, gwh in enumerate(mensual['proy_gwh']):
+            if gwh:
+                dias_mes = calendar.monthrange(mensual['anio'], i + 1)[1]
+                for d in range(1, dias_mes + 1):
+                    f = f"{mensual['anio']}-{i + 1:02d}-{d:02d}"
+                    diario.setdefault(f, {'fecha': f})['proy_mwh'] = r(gwh * 1000 / dias_mes, 2)
+    w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
     w('registro_dias.json', sorted(dias_reg.values(), key=lambda x: x['fecha']))
     w('eventos.json', sorted(eventos, key=lambda e: e['fecha'], reverse=True))
 
