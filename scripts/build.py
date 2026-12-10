@@ -176,7 +176,17 @@ def leer_registro_dia(p):
 # ------------------------------------------------------- control de parámetros G1/G2
 def leer_parametros(p):
     out, lim = [], {}
-    for ws in load(p):
+    wb = load(p)
+    # Nombre de cada fila según el código del sensor (col B), para recuperar filas cuyo nombre fue borrado en alguna hoja
+    codigo = lambda v: re.sub(r'\s+', '', str(v or ''))
+    nombres = {}
+    for ws in wb:
+        if re.fullmatch(r'\d\d', ws.title.strip()):
+            for rr in range(5, 21):
+                lab = ws.cell(rr, 1).value
+                if isinstance(lab, str) and lab.strip() and codigo(ws.cell(rr, 2).value):
+                    nombres.setdefault(codigo(ws.cell(rr, 2).value), lab.strip())
+    for ws in wb:
         if not re.fullmatch(r'\d\d', ws.title.strip()):
             continue
         fecha = iso(ws['B2'].value)
@@ -186,7 +196,9 @@ def leer_parametros(p):
         for rr in range(5, 21):
             lab = ws.cell(rr, 1).value
             if not isinstance(lab, str) or not lab.strip():
-                continue
+                lab = nombres.get(codigo(ws.cell(rr, 2).value))
+                if not lab:
+                    continue
             g1 = [num(ws.cell(rr, c).value) for c in range(3, 14)]
             g2 = [num(ws.cell(rr, c).value) for c in range(14, 25)]
             if not any(v for v in g1 + g2):  # día aún sin llenar

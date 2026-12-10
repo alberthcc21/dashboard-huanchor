@@ -16,6 +16,7 @@ nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}nav a{flex:none;font
 main{max-width:1200px;margin:0 auto;padding:12px 16px 40px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:14px;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
 .sub{font-size:13px;color:var(--muted);margin:-4px 0 10px}.tbl td.h{text-align:left;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:760px){.grid2{grid-template-columns:1fr}}h3.sub4{font-size:14px;margin:16px 0 8px;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
 .k{font-size:26px;font-variant-numeric:tabular-nums}.l{font-size:12px;color:var(--muted)}
@@ -74,13 +75,25 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--mut
 
 <h2 class="blk">4. Parámetros de operación</h2>
 <p class="sub" id="parNota"></p>
-<div class="grid">
-<div class="card"><h3>Grupo 1: temperatura de cojinetes (°C) y vibraciones (mm/s)</h3><div class="ch" id="rCoj1"></div></div>
-<div class="card"><h3>Grupo 2: temperatura de cojinetes (°C) y vibraciones (mm/s)</h3><div class="ch" id="rCoj2"></div></div>
-<div class="card"><h3>Grupo 1: temperatura de devanados (°C)</h3><div class="ch" id="rDev1"></div></div>
-<div class="card"><h3>Grupo 2: temperatura de devanados (°C)</h3><div class="ch" id="rDev2"></div></div>
-<div class="card"><h3>Transformador de potencia T1 (°C)</h3><div class="ch" id="rT1"></div></div>
-<div class="card"><h3>Transformador de potencia T2 (°C)</h3><div class="ch" id="rT2"></div></div>
+<h3 class="sub4">Temperatura de cojinetes (°C)</h3>
+<div class="grid2">
+<div class="card"><h3>Grupo 1</h3><div class="ch" id="rCoj1"></div></div>
+<div class="card"><h3>Grupo 2</h3><div class="ch" id="rCoj2"></div></div>
+</div>
+<h3 class="sub4">Vibraciones de cojinetes (mm/s)</h3>
+<div class="grid2">
+<div class="card"><h3>Grupo 1</h3><div class="ch" id="rVib1"></div></div>
+<div class="card"><h3>Grupo 2</h3><div class="ch" id="rVib2"></div></div>
+</div>
+<h3 class="sub4">Temperatura de devanados del generador (°C)</h3>
+<div class="grid2">
+<div class="card"><h3>Grupo 1</h3><div class="ch" id="rDev1"></div></div>
+<div class="card"><h3>Grupo 2</h3><div class="ch" id="rDev2"></div></div>
+</div>
+<h3 class="sub4">Transformadores de potencia (°C)</h3>
+<div class="grid2">
+<div class="card"><h3>Transformador T1</h3><div class="ch" id="rT1"></div></div>
+<div class="card"><h3>Transformador T2</h3><div class="ch" id="rT2"></div></div>
 </div>
 
 <h2 class="blk">5. Eventos del día</h2>
@@ -130,7 +143,7 @@ function xy(el,o){
   const vals=ss=>ss.flatMap(s=>s.vals).filter(v=>v!=null&&isFinite(v));
   const all=vals(S1).concat((o.refs||[]).map(r=>r.v).filter(v=>v!=null)).concat(o.band?[...o.band.lo,...o.band.hi].filter(v=>v!=null):[]);
   if(!o.labels.length||!all.length){el.textContent='Sin datos';return}
-  const W=Math.max(280,el.clientWidth),H=o.h||240,m={t:8,r:S2.length?44:10,b:26,l:o.l||48},bar=o.kind==='bar';
+  const W=Math.max(280,el.clientWidth),H=o.h||240,m={t:o.refs&&o.refs.length?18:8,r:S2.length?44:10,b:26,l:o.l||48},bar=o.kind==='bar';
   const dom=(v,z)=>{let lo=z?Math.min(0,d3.min(v)):d3.min(v),hi=d3.max(v);if(!z){const p=(hi-lo)*.1||1;lo-=p;hi+=p}return[lo,hi]};
   const y=d3.scaleLinear(dom(all,bar||o.zero),[H-m.b,m.t]).nice();
   const y2=S2.length?d3.scaleLinear(dom(vals(S2),true),[H-m.b,m.t]).nice():null;
@@ -241,12 +254,14 @@ const resumen=()=>{
   // 4. Parámetros de operación del día elegido
   const hayPar=par.some(x=>x.fecha===f),hayTr=tr.some(x=>x.fecha===f);
   $('parNota').textContent=(!hayPar?'Sin control de parámetros para este día. ':'')+(!hayTr?'Sin registro de temperatura de trafos para este día.':'');
-  [['rCoj1','g1'],['rCoj2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),series:[
-    ...['Temp. Coj. Empuje 1 lado turbina','Temp. Coj. Empuje 2 lado turbina','Temp. Coj. Guía lado turbina','Temp. Coj. Guía lado opuesto turbina'].map(p=>({name:p.replace('Temp. Coj. ',''),vals:serieH(f,p,g),unit:'°C'})),
-    ...['Vibración Coj. Lado Accionamiento','Vibración Coj. Lado Opuesto Accionamiento'].map(p=>({name:p.replace('Vibración Coj. ','Vibr. '),vals:serieH(f,p,g),y2:true,dash:'4 3',unit:'mm/s'}))],
-    refs:[{v:L('Alarma Temp. Cojinetes'),t:'Alarma'},{v:L('Disparo Temp. Cojinetes'),t:'Disparo'}],aria:'Cojinetes y vibraciones '+g}));
+  [['rCoj1','g1'],['rCoj2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),series:
+    ['Temp. Coj. Empuje 1 lado turbina','Temp. Coj. Empuje 2 lado turbina','Temp. Coj. Guía lado turbina','Temp. Coj. Guía lado opuesto turbina'].map(p=>({name:p.replace('Temp. Coj. ',''),vals:serieH(f,p,g)})),
+    unit:'°C',refs:[{v:L('Alarma Temp. Cojinetes'),t:'Alarma',color:'var(--c5)'},{v:L('Disparo Temp. Cojinetes'),t:'Disparo'}],aria:'Temperatura de cojinetes '+g}));
+  [['rVib1','g1'],['rVib2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),zero:true,series:
+    ['Vibración Coj. Lado Accionamiento','Vibración Coj. Lado Opuesto Accionamiento'].map(p=>({name:p.replace('Vibración Coj. ',''),vals:serieH(f,p,g)})),
+    unit:'mm/s',refs:[{v:L('Alarma Vibraciones'),t:'Alarma',color:'var(--c5)'},{v:L('Disparo Vibraciones'),t:'Disparo'}],aria:'Vibraciones de cojinetes '+g}));
   [['rDev1','g1'],['rDev2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),series:['R','S','T'].map(fz=>({name:'Fase '+fz,vals:serieH(f,'Temp. Fase '+fz+' generador',g)})),unit:'°C',
-    refs:[{v:L('Alarma Temp. Devanados'),t:'Alarma'},{v:L('Disparo Temp. Devanados'),t:'Disparo'}],aria:'Devanados '+g}));
+    refs:[{v:L('Alarma Temp. Devanados'),t:'Alarma',color:'var(--c5)'},{v:L('Disparo Temp. Devanados'),t:'Disparo'}],aria:'Devanados '+g}));
   const td=tr.filter(x=>x.fecha===f),hs=[...new Set(td.map(x=>x.hora))];
   const ts=(eq,m)=>hs.map(h=>(td.find(x=>x.hora===h&&x.equipo===eq&&x.medicion.startsWith(m))||{}).valor??null);
   ['T1','T2'].forEach(eq=>xy($('r'+eq),{kind:'line',labels:hs,series:[{name:'Devanado',vals:ts(eq,'TEMP. DEVANADO')},{name:'Aceite',vals:ts(eq,'TEMP. ACEITE')}],unit:'°C',
@@ -290,8 +305,10 @@ const DESC={
  rMes:'Energía generada en cada mes del año frente a la proyectada y a la del año anterior. El mes en curso aparece incompleto porque solo suma los días transcurridos.',
  rCau:'Caudal promedio de cada día del mes: el que llega a la bocatoma, el que se turbina para generar y el vertido (caudal ecológico que se devuelve al río).',
  rYura:'Volumen almacenado en la represa Yuracmayo por semana del año. La línea gruesa es el año actual, las finas son años anteriores, la franja gris es el rango habitual (percentiles 10 a 90) y la línea punteada es la mediana (P50).',
- rCoj1:'Temperaturas de los cojinetes de empuje y guía del Grupo 1 (eje izquierdo, °C) y vibraciones (eje derecho, mm/s, líneas punteadas), en las lecturas del día. Las líneas rojas marcan los umbrales de alarma y disparo de temperatura.',
- rCoj2:'Temperaturas de los cojinetes de empuje y guía del Grupo 2 (eje izquierdo, °C) y vibraciones (eje derecho, mm/s, líneas punteadas), en las lecturas del día. Las líneas rojas marcan los umbrales de alarma y disparo de temperatura.',
+ rCoj1:'Temperatura de los cuatro cojinetes del Grupo 1 (empuje 1 y 2, guía lado turbina y guía lado opuesto) en las lecturas del día. La línea amarilla es la alarma y la roja el disparo; cuanto más lejos estén las curvas de esas líneas, mayor es el margen de operación.',
+ rCoj2:'Temperatura de los cuatro cojinetes del Grupo 2 (empuje 1 y 2, guía lado turbina y guía lado opuesto) en las lecturas del día. La línea amarilla es la alarma y la roja el disparo; cuanto más lejos estén las curvas de esas líneas, mayor es el margen de operación.',
+ rVib1:'Vibración de los cojinetes del Grupo 1 en el lado de accionamiento y en el lado opuesto, en mm/s. La escala parte de cero para ver el margen real frente a la alarma (amarilla) y el disparo (rojo). Un aumento sostenido puede indicar desbalance o desgaste.',
+ rVib2:'Vibración de los cojinetes del Grupo 2 en el lado de accionamiento y en el lado opuesto, en mm/s. La escala parte de cero para ver el margen real frente a la alarma (amarilla) y el disparo (rojo). Un aumento sostenido puede indicar desbalance o desgaste.',
  rDev1:'Temperatura de las tres fases (R, S y T) del devanado del generador del Grupo 1 durante el día, frente a los umbrales de alarma y disparo. Fases parejas indican carga equilibrada.',
  rDev2:'Temperatura de las tres fases (R, S y T) del devanado del generador del Grupo 2 durante el día, frente a los umbrales de alarma y disparo. Fases parejas indican carga equilibrada.',
  rT1:'Temperatura del devanado y del aceite del transformador de potencia T1 en las lecturas del día, con sus umbrales de alarma.',
@@ -305,7 +322,7 @@ const DESC={
 const pop=$('pop');
 document.querySelectorAll('.card .ch').forEach(ch=>{const h=ch.closest('.card').querySelector('h3');if(!h)return;
   const b=document.createElement('button');b.className='zoom';b.type='button';b.textContent='⤢ Ampliar';b.setAttribute('aria-label','Ampliar gráfico: '+h.textContent);
-  b.onclick=()=>{if(!ch._o)return;$('popT').textContent=h.childNodes[0].textContent;$('popD').textContent=DESC[ch.id]||'';pop.showModal();
+  b.onclick=()=>{if(!ch._o)return;const sub=ch.closest('.grid2')?.previousElementSibling;$('popT').textContent=(sub&&sub.classList.contains('sub4')?sub.textContent+' · ':'')+h.childNodes[0].textContent;$('popD').textContent=DESC[ch.id]||'';pop.showModal();
     xy($('popC'),{...ch._o,h:Math.max(300,Math.min(innerHeight*.62,620)),tw:(ch._o.tw||52)*.8})};
   h.append(b)});
 $('popX').onclick=()=>pop.close();pop.addEventListener('click',e=>{if(e.target===pop)pop.close()});
