@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths: ['datos/**', 'scripts/**', 'site/index.html', '.github/workflows/**']
   schedule:
-    - cron: '0 13 * * *'   # todos los días 08:00 hora de Lima: baja costos marginales del COES
+    - cron: '5 5 * * *'    # 00:05 hora de Lima: cierre del día anterior
+    - cron: '0 13 * * *'   # 08:00 hora de Lima: respaldo por si el COES publicó tarde
   workflow_dispatch:        # botón "Run workflow" para correrlo a mano
 
 permissions:
