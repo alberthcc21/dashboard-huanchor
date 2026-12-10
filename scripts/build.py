@@ -1,0 +1,395 @@
+"""Lee todos los formatos de datos/ y genera los JSON del dashboard en site/data/.
+
+Se reconstruye todo desde cero en cada corrida: el histórico es la suma de los
+archivos guardados en datos/. Si un archivo mensual se vuelve a subir con el
+mismo nombre, reemplaza al anterior; los días repetidos se quedan con el último
+archivo leído (orden alfabético de la ruta).
+"""
+import csv, datetime as dt, json, re, shutil, sys, warnings
+from pathlib import Path
+
+import openpyxl
+
+warnings.filterwarnings('ignore')  # openpyxl avisa por imágenes WMF que no usamos
+ROOT = Path(__file__).resolve().parent.parent
+DATOS, OUT = ROOT / 'datos', ROOT / 'site' / 'data'
+POT_EFECTIVA_MW = 18.36  # Potencia efectiva de la central (hoja mensual del resumen semanal)
+avisos = []
+MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO',
+         'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
+
+
+def num(x):
+    if isinstance(x, bool):
+        return None
+    if isinstance(x, (int, float)):
+        return float(x)
+    if isinstance(x, str):
+        try:
+            return float(re.sub(r'\s+', '', x).replace(',', '.'))
+        except ValueError:
+            return None
+    return None
+
+
+def iso(x):
+    return x.strftime('%Y-%m-%d') if isinstance(x, (dt.datetime, dt.date)) else None
+
+
+def r(x, n=3):
+    return None if x is None else round(x, n)
+
+
+def files(sub, *ext):
+    d = DATOS / sub
+    return sorted(p for p in d.rglob('*') if p.suffix.lower() in ext and not p.name.startswith('~$')) if d.exists() else []
+
+
+def load(p):
+    return openpyxl.load_workbook(p, data_only=True, read_only=False)
+
+
+def find(ws, pred, rows=None, cols=None):
+    for row in ws.iter_rows(min_row=rows[0] if rows else 1, max_row=rows[1] if rows else ws.max_row,
+                            max_col=cols or ws.max_column):
+        for c in row:
+            if isinstance(c.value, str) and pred(c.value.strip()):
+                return c.row, c.column
+    return None
+
+
+def safe(fn, p):
+    try:
+        return fn(p)
+    except Exception as e:  # un archivo malo no debe tumbar todo el dashboard
+        avisos.append(f'{p.relative_to(DATOS)}: no se pudo leer ({type(e).__name__}: {e})')
+        return None
+
+
+# ---------------------------------------------------------------- reporte semanal
+def leer_semanal(p):
+    out = []
+    for ws in load(p):
+        m = re.match(r'SEMANA (\d+)$', ws.title.strip())
+        if not m:
+            continue
+        g = {}
+        for row in ws.iter_rows(min_row=1, max_row=60, max_col=12):
+            for c in row:
+                t = c.value.strip() if isinstance(c.value, str) else ''
+                v = lambda k: num(ws.cell(c.row, k).value)
+                if t == 'Huanchor G1' and 'g1' not in g:
+                    g['g1'], g['md1'] = v(4), v(3)
+                elif t == 'Huanchor G2' and 'g2' not in g:
+                    g['g2'], g['md2'] = v(4), v(3)
+                elif t.startswith('SEIN- SE. SAN MATEO') and 'sm' not in g and v(4) is not None:
+                    g['sm'], g['mdsm'] = v(4), v(3)
+                elif t.startswith('Perdida de energía (%)') and 'perd' not in g:
+                    g['perd'] = v(3)
+                elif 'rango' not in g and re.match(r'\d\d/\d\d/\d{4} al \d\d/\d\d/\d{4}', t):
+                    g['rango'] = t
+        q, vol = [], None
+        for rr in range(28, ws.max_row + 1):
+            if isinstance(ws.cell(rr, 2).value, dt.datetime) and ws.cell(rr, 3).value == 'RIMAC':
+                if num(ws.cell(rr, 4).value) is not None:
+                    q.append(num(ws.cell(rr, 4).value))
+                vol = num(ws.cell(rr, 10).value) if num(ws.cell(rr, 10).value) is not None else vol
+        if g.get('g1') is None:
+            avisos.append(f'{p.name} {ws.title}: sin energía de G1, se omite')
+            continue
+        out.append({'semana': int(m.group(1)), 'rango': g.get('rango', ''),
+                    'g1_mwh': r(g['g1'] / 1000, 2), 'g2_mwh': r((g.get('g2') or 0) / 1000, 2),
+                    'total_mwh': r((g['g1'] + (g.get('g2') or 0)) / 1000, 2),
+                    'sanmateo_mwh': r((g.get('sm') or 0) / 1000, 2), 'perdida_pct': r(g.get('perd')),
+                    'md_sanmateo_mw': r((g.get('mdsm') or 0) / 1000), 'q_rimac_m3s': r(sum(q) / len(q)) if q else None,
+                    'yura_vol_util_mmc': vol})
+    return out
+
+
+# ------------------------------------------- registro diario mensual (Resumen Diario)
+def leer_registro_mensual(p):
+    wb = load(p)
+    ws = wb['Resumen Diario']
+    y = re.search(r'(20\d\d)', p.name)
+    mes = next((i + 1 for i, m in enumerate(MESES) if m in p.name.upper()), None) or int(num(ws['A2'].value) or 0)
+    if not y or not mes:
+        raise ValueError('no se reconoce mes/año en el nombre del archivo')
+    out = []
+    for rr in range(7, 38):
+        d = num(ws.cell(rr, 2).value)
+        g1, g2 = num(ws.cell(rr, 5).value), num(ws.cell(rr, 6).value)
+        if not d or not g1:
+            continue
+        vol = num(ws.cell(rr, 3).value)
+        fecha = f'{y.group(1)}-{mes:02d}-{int(d):02d}'
+        out.append({'fecha': fecha, 'g1_mwh': r(g1, 2), 'g2_mwh': r(g2, 2), 'total_mwh': r(g1 + (g2 or 0), 2),
+                    'sanmateo_mwh': r(num(ws.cell(rr, 13).value), 2),
+                    'md_g1_mw': r(num(ws.cell(rr, 17).value)), 'md_g2_mw': r(num(ws.cell(rr, 18).value)),
+                    'md_total_mw': r(num(ws.cell(rr, 19).value)),
+                    'react_imp_mvarh': r((num(ws.cell(rr, 7).value) or 0) + (num(ws.cell(rr, 8).value) or 0), 2),
+                    'react_exp_mvarh': r((num(ws.cell(rr, 9).value) or 0) + (num(ws.cell(rr, 10).value) or 0), 2),
+                    'vol_turb_mm3': r(vol),
+                    # El caudal se calcula del volumen: la columna "Caudal Turbinado" de la hoja Caudales
+                    # trae el factor de planta x10 (error de fórmula en el formato).
+                    'q_turb_m3s': r(vol * 1e6 / 86400) if vol else None,
+                    'fp_pct': r((g1 + (g2 or 0)) / (POT_EFECTIVA_MW * 24) * 100, 2)})
+    return out
+
+
+# ---------------------------------- registro diario GEN-PRO-01-R2 (comparativo + eventos)
+def leer_registro_dia(p):
+    ws = load(p).worksheets[0]
+    fecha = iso(ws['F5'].value)
+    if not fecha:
+        raise ValueError('sin fecha en F5')
+    fila = lambda texto: find(ws, lambda t: t.startswith(texto), cols=4)
+    mensual = None
+    h = find(ws, lambda t: t == 'ENE', rows=(40, 60))
+    if h:
+        meses = [ws.cell(h[0], h[1] + i).value for i in range(12)]
+        val = lambda lab: [r(num(ws.cell(fila(lab)[0], h[1] + i).value)) for i in range(12)] if fila(lab) else [None] * 12
+        mensual = {'anio': int(fecha[:4]), 'meses': meses, 'real_gwh': val('Energía generada ' + fecha[:4]),
+                   'proy_gwh': val('Energía Proyectada'), 'anterior_gwh': val(f'Energía generada {int(fecha[:4]) - 1}'),
+                   'sein_gwh': val('Energia Entregada al SEIN')}
+    ev = []
+    it = find(ws, lambda t: t == 'ITEM', rows=(100, ws.max_row))
+    if it:
+        for rr in range(it[0] + 1, ws.max_row + 1):
+            desc = ws.cell(rr, 6).value
+            if desc:
+                ev.append({'fecha': fecha, 'hora': str(ws.cell(rr, 4).value or ''), 'descripcion': str(desc).strip()})
+    return {'fecha': fecha, 'mensual': mensual, 'eventos': ev,
+            'cmg_usd_mwh': r(num(ws['R13'].value)), 'fp_mes_pct': r((num(ws['P14'].value) or 0) * 100, 2)}
+
+
+# ------------------------------------------------------- control de parámetros G1/G2
+def leer_parametros(p):
+    out, lim = [], {}
+    for ws in load(p):
+        if not re.fullmatch(r'\d\d', ws.title.strip()):
+            continue
+        fecha = iso(ws['B2'].value)
+        horas = [num(ws.cell(4, c).value) for c in range(3, 14)]
+        if not fecha or None in horas:
+            continue
+        for rr in range(5, 21):
+            lab = ws.cell(rr, 1).value
+            if not isinstance(lab, str) or not lab.strip():
+                continue
+            g1 = [num(ws.cell(rr, c).value) for c in range(3, 14)]
+            g2 = [num(ws.cell(rr, c).value) for c in range(14, 25)]
+            if not any(v for v in g1 + g2):  # día aún sin llenar
+                continue
+            for h, a, b in zip(horas, g1, g2):
+                if not a and not b:  # hora sin llenar (las fórmulas del formato dan 0)
+                    continue
+                out.append({'fecha': fecha, 'hora': int(h), 'parametro': lab.strip(),
+                            'unidad': str(ws.cell(rr, 2).value or '').strip(), 'g1': r(a), 'g2': r(b)})
+        for rr in (22, 23):  # filas de alarma y disparo
+            for c in range(1, 25):
+                t = ws.cell(rr, c).value
+                if isinstance(t, str) and t.startswith(('Alarma', 'Disparo')):
+                    v = next((num(ws.cell(rr, k).value) for k in range(c + 1, c + 6) if num(ws.cell(rr, k).value) is not None), None)
+                    lim[t.strip()] = v
+    return out, lim
+
+
+# -------------------------------------------------------------- temperatura trafos
+def leer_trafos(p):
+    ws = load(p).worksheets[0]
+    fecha = iso(ws['F1'].value)
+    horas = [ws.cell(6, c).value for c in range(6, 14)]
+    if not fecha:
+        raise ValueError('sin fecha en F1')
+    out, equipo = [], None
+    for rr in range(7, ws.max_row + 1):
+        equipo = ws.cell(rr, 3).value or equipo
+        lab = ws.cell(rr, 5).value
+        if not isinstance(lab, str):
+            continue
+        for h, c in zip(horas, range(6, 14)):
+            v = num(ws.cell(rr, c).value)
+            if v is not None and h is not None:
+                hh = h.strftime('%H:%M') if isinstance(h, dt.time) else str(h)
+                out.append({'fecha': fecha, 'hora': hh, 'equipo': equipo or '-', 'medicion': re.sub(r'\s+', ' ', lab).strip(), 'valor': r(v, 2)})
+    lim = {'alarma_aceite': num(ws['F3'].value), 'alarma_devanado': num(ws['F4'].value)}
+    return out, lim
+
+
+# ------------------------------------------------------------ hidrología COES/Senamhi
+def leer_hidrologia(p):
+    wb = load(p)
+    cau = []
+    if 'RESUMEN' in wb.sheetnames:
+        ws = wb['RESUMEN']
+        for rr in range(5, 40):
+            f, boc = iso(ws.cell(rr, 2).value), num(ws.cell(rr, 5).value)
+            if f and boc:
+                cau.append({'fecha': f, 'q_turbinado': r(num(ws.cell(rr, 3).value)),
+                            'q_vertido': r(num(ws.cell(rr, 4).value)), 'q_bocatoma': r(boc)})
+    sen = {}
+    for ws in wb:
+        if ws.title.lower().startswith('hidrol') and isinstance(ws['G2'].value, dt.datetime):
+            base = ws['G2'].value
+            pr = find(ws, lambda t: t.startswith('Prom. Diario'), cols=10)
+            if pr:
+                for c in range(8, 40):
+                    d, v = num(ws.cell(4, c).value), num(ws.cell(pr[0], c).value)
+                    if d and v:
+                        sen[f'{base.year}-{base.month:02d}-{int(d):02d}'] = r(v)
+    for x in cau:
+        x['q_senamhi'] = sen.pop(x['fecha'], None)
+    cau += [{'fecha': f, 'q_senamhi': v} for f, v in sen.items()]
+    return cau
+
+
+# ----------------------------------------------------- potencia por segundo (CSV COES)
+def leer_csv_segundo(p):
+    rows = list(csv.reader(open(p, encoding='utf-8-sig')))
+    fr = next(x for x in rows[:8] if x and x[0].startswith('FECHA'))
+    fecha = f'{int(fr[1]):04d}-{int(fr[2]):02d}-{int(fr[3]):02d}'
+    data = [x for x in rows if x and x[0].count(':') == 2 and len(x) >= 5]
+    if len(data) < 3600:
+        raise ValueError(f'solo {len(data)} filas')
+    if len(data) != 86400:
+        avisos.append(f'{p.name}: {len(data)} segundos (se esperaban 86 400)')
+    by = {}
+    for x in data:
+        by.setdefault(x[0][:5], []).append([float(v) for v in x[1:5]])
+    mins = [{'hora': k, 'g1_mw': r(sum(a[0] for a in v) / len(v)), 'g1_hz': r(sum(a[1] for a in v) / len(v)),
+             'g2_mw': r(sum(a[2] for a in v) / len(v)), 'g2_hz': r(sum(a[3] for a in v) / len(v))} for k, v in sorted(by.items())]
+    col = lambda i: [float(x[i]) for x in data]
+    res = {'fecha': fecha, 'segundos': len(data), 'g1_mwh': r(sum(col(1)) / 3600, 2), 'g2_mwh': r(sum(col(3)) / 3600, 2),
+           'g1_max_mw': max(col(1)), 'g2_max_mw': max(col(3)), 'hz_min': min(col(2) + col(4)), 'hz_max': max(col(2) + col(4))}
+    return fecha, mins, res
+
+
+# ------------------------------------------------------------- costos marginales
+def leer_cmg_manual(p):
+    ws = load(p).worksheets[0]
+    out = []
+    for rr in range(7, 40):
+        f = iso(ws.cell(rr, 2).value)
+        for i, c in enumerate(range(3, 11)):
+            v = num(ws.cell(rr, c).value)
+            if f and v:
+                out.append({'fecha': f, 'reprog': 'ABCDEFGH'[i], 'prom_usd_mwh': r(v), 'intervalos': None, 'fuente': p.name})
+    return out
+
+
+def leer_cmg_csv(p):
+    return [{'fecha': x['fecha'], 'reprog': x['reprog'], 'prom_usd_mwh': r(float(x['prom_usd_mwh'])),
+             'intervalos': int(x['intervalos']) if x.get('intervalos') else None, 'fuente': 'COES web'}
+            for x in csv.DictReader(open(p, encoding='utf-8'))]
+
+
+# ------------------------------------------ factor de planta histórico (resumen semanal)
+def leer_resumen_fp(p):
+    out = {}
+    for ws in load(p):
+        m = re.match(r'([A-Z]+)\s+(20\d\d)$', ws.title.strip())
+        if not m or ws.cell(11, 2).value != 'Energía REAL (MWh)':
+            continue
+        for c in range(3, 37):
+            f, real = ws.cell(9, c).value, num(ws.cell(11, c).value)
+            # Algunas hojas traen columnas con totales mensuales: solo se aceptan valores posibles en un día.
+            if isinstance(f, dt.datetime) and real and real <= POT_EFECTIVA_MW * 24 * 1.1:
+                out[iso(f)] = {'fecha': iso(f), 'total_mwh': r(real, 2), 'proy_mwh': r(num(ws.cell(10, c).value), 2),
+                               'fp_pct': r((num(ws.cell(12, c).value) or 0) * 100, 2)}
+    return list(out.values())
+
+
+def main():
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    (OUT / 'minuto').mkdir(parents=True)
+    w = lambda n, d: json.dump(d, open(OUT / n, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+    sem = {}
+    for p in files('reporte_semanal', '.xlsx'):
+        for x in safe(leer_semanal, p) or []:
+            sem[x['semana']] = x
+    w('semanal.json', sorted(sem.values(), key=lambda x: x['semana']))
+
+    diario = {}
+    for p in files('reporte_semanal', '.xlsx'):  # histórico de factor de planta (hojas mensuales)
+        for x in safe(leer_resumen_fp, p) or []:
+            diario[x['fecha']] = x
+    for p in files('registro_mensual', '.xlsx'):
+        for x in safe(leer_registro_mensual, p) or []:
+            diario[x['fecha']] = {**diario.get(x['fecha'], {}), **x}
+    w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
+
+    mensual, eventos, cmg_dia = None, [], {}
+    for p in files('registro_diario', '.xlsx'):
+        x = safe(leer_registro_dia, p)
+        if x:
+            if x['mensual'] and (mensual is None or x['fecha'] >= mensual['_fecha']):
+                mensual = {**x['mensual'], '_fecha': x['fecha']}
+            eventos = [e for e in eventos if e['fecha'] != x['fecha']] + x['eventos']
+            cmg_dia[x['fecha']] = x['cmg_usd_mwh']
+    rows = []
+    if mensual:
+        rows = [{'mes': m, 'real_gwh': a, 'proy_gwh': b, 'anterior_gwh': c, 'sein_gwh': d}
+                for m, a, b, c, d in zip(mensual['meses'], mensual['real_gwh'], mensual['proy_gwh'], mensual['anterior_gwh'], mensual['sein_gwh'])]
+    w('mensual.json', rows)
+    w('eventos.json', sorted(eventos, key=lambda e: e['fecha'], reverse=True))
+
+    par, lim = {}, {}
+    for p in files('control_parametros', '.xlsx'):
+        res = safe(leer_parametros, p)
+        if res:
+            for x in res[0]:
+                par[(x['fecha'], x['hora'], x['parametro'])] = x
+            lim.update(res[1])
+    w('parametros.json', sorted(par.values(), key=lambda x: (x['fecha'], x['parametro'], x['hora'])))
+
+    tr, tlim = {}, {}
+    for p in files('temperatura_trafos', '.xlsx'):
+        res = safe(leer_trafos, p)
+        if res:
+            for x in res[0]:
+                tr[(x['fecha'], x['hora'], x['equipo'], x['medicion'])] = x
+            tlim = res[1]
+    w('trafos.json', sorted(tr.values(), key=lambda x: (x['fecha'], x['equipo'], x['medicion'], x['hora'])))
+    w('limites.json', [{'nombre': k, 'valor': v} for k, v in {**lim, **{'Alarma Temp. Aceite trafo': tlim.get('alarma_aceite'),
+                                                                     'Alarma Temp. Devanado trafo': tlim.get('alarma_devanado')}}.items()])
+
+    hid = {}
+    for p in files('hidrologia_coes', '.xlsx'):
+        for x in safe(leer_hidrologia, p) or []:
+            hid[x['fecha']] = {**hid.get(x['fecha'], {}), **{k: v for k, v in x.items() if v is not None}}
+    w('caudales.json', sorted(hid.values(), key=lambda x: x['fecha']))
+
+    resumen_seg, idx = [], []
+    for p in files('potencia_segundo', '.csv'):
+        res = safe(leer_csv_segundo, p)
+        if res:
+            fecha, mins, info = res
+            w(f'minuto/{fecha}.json', mins)
+            resumen_seg = [x for x in resumen_seg if x['fecha'] != fecha] + [info]
+    w('segundo_resumen.json', sorted(resumen_seg, key=lambda x: x['fecha']))
+
+    rep = {}
+    for p in files('costos_marginales', '.xlsx'):
+        for x in safe(leer_cmg_manual, p) or []:
+            rep[(x['fecha'], x['reprog'])] = x
+    for p in files('costos_marginales', '.csv'):  # lo bajado de la web del COES manda
+        for x in safe(leer_cmg_csv, p) or []:
+            rep[(x['fecha'], x['reprog'])] = x
+    w('cmg_reprog.json', sorted(rep.values(), key=lambda x: (x['fecha'], x['reprog'])))
+    dias = {}
+    for x in rep.values():
+        dias.setdefault(x['fecha'], []).append(x['prom_usd_mwh'])
+    w('cmg.json', [{'fecha': f, 'usd_mwh': r(sum(v) / len(v)), 'reprogramaciones': len(v)} for f, v in sorted(dias.items())])
+
+    w('meta.json', {'generado': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'avisos': avisos,
+                    'archivos': len([p for p in DATOS.rglob('*') if p.is_file() and p.name != '.gitkeep'])})
+    print(f'listo: {len(sem)} semanas, {len(diario)} días, {len(par)} lecturas de parámetros, '
+          f'{len(tr)} de trafos, {len(rep)} reprogramaciones, {len(resumen_seg)} días por segundo')
+    for a in avisos:
+        print('AVISO:', a)
+
+
+if __name__ == '__main__':
+    main()

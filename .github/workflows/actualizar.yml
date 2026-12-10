@@ -1,0 +1,55 @@
+name: Actualizar dashboard
+
+on:
+  push:
+    branches: [main]
+    paths: ['datos/**', 'scripts/**', 'site/index.html', '.github/workflows/**']
+  schedule:
+    - cron: '0 13 * * *'   # todos los días 08:00 hora de Lima: baja costos marginales del COES
+  workflow_dispatch:        # botón "Run workflow" para correrlo a mano
+
+permissions:
+  contents: write   # para guardar cmg_coes.csv en el repositorio
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+
+      - name: Bajar costos marginales del COES
+        continue-on-error: true   # si el COES no responde, el dashboard se publica igual
+        run: python scripts/coes_cmg.py 7
+
+      - name: Guardar costos marginales nuevos
+        run: |
+          if [ -n "$(git status --porcelain datos/costos_marginales)" ]; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add datos/costos_marginales
+            git commit -m "Costos marginales COES $(date -u +%F)"
+            git push
+          fi
+
+      - name: Procesar formatos
+        run: python scripts/build.py
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

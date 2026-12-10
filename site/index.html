@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard C.H. Huanchor</title>
+<script src="d3.min.js"></script>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--fg:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--grid:#ecebe6;--c1:#1f6fb2;--c2:#e07b39;--c3:#3a9d5d;--c4:#8e5cc2;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--panel:#252524;--fg:#ececea;--muted:#a3a29d;--line:#3a3a38;--grid:#2f2f2d;--c1:#5aa3e0;--c2:#f0995e;--c3:#62c086;--c4:#b48ae0;--bad:#ef6f61}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+header h1{font-size:20px;margin:0}header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav a{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none}
+main{max-width:1200px;margin:0 auto;padding:12px 16px 40px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:14px;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.k{font-size:26px;font-variant-numeric:tabular-nums}.l{font-size:12px;color:var(--muted)}
+.ch{min-height:240px;position:relative}.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px #0002;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap}
+select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
+.tw{overflow:auto;max-height:380px}table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{position:sticky;top:0;background:var(--panel)}th:first-child,td:first-child{text-align:left}td.t{text-align:left;white-space:normal;min-width:280px}
+footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<header>
+<h1>C.H. Huanchor · Operación</h1>
+<p id="frase">Cargando datos…</p>
+<nav><a href="#resumen">Resumen</a><a href="#generacion">Generación</a><a href="#hidrologia">Hidrología</a><a href="#mercado">Mercado COES</a><a href="#equipos">Equipos</a><a href="#eventos">Eventos</a></nav>
+</header>
+<main>
+<section id="resumen">
+<div class="ctl">Semana: <select id="selSem" aria-label="Semana"></select></div>
+<div class="kpis">
+<div class="card"><div class="l">Energía generada (MWh)</div><div class="k" id="kGen">—</div></div>
+<div class="card"><div class="l">Entregada en SE San Mateo (MWh)</div><div class="k" id="kSm">—</div></div>
+<div class="card"><div class="l">Pérdida hasta San Mateo (%)</div><div class="k" id="kPerd">—</div></div>
+<div class="card"><div class="l">Caudal Rímac promedio (m³/s)</div><div class="k" id="kQ">—</div></div>
+<div class="card"><div class="l">Volumen útil Yuracmayo (MMC)</div><div class="k" id="kYura">—</div></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Energía por mes: real vs proyectada vs año anterior (GWh)</h3><div class="ch" id="chMes"></div></div>
+<div class="card"><h3>Factor de planta diario (%)</h3><div class="ctl"><select id="selRango" aria-label="Rango"><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="365">Último año</option><option value="0">Todo</option></select></div><div class="ch" id="chFp"></div></div>
+</div>
+</section>
+
+<section id="generacion"><h2>Generación</h2>
+<div class="grid">
+<div class="card"><h3>Energía generada por semana (MWh)</h3><div class="ch" id="chSem"></div></div>
+<div class="card"><h3>Pérdida hasta San Mateo por semana (%)</h3><div class="ch" id="chPerd"></div></div>
+<div class="card"><h3>Energía diaria G1 y G2 (MWh)</h3><div class="ch" id="chDia"></div></div>
+<div class="card"><h3>Máxima demanda diaria (MW)</h3><div class="ch" id="chMd"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Historial semanal</h3><div class="tw"><table><thead><tr><th>Semana</th><th>Periodo</th><th>G1 MWh</th><th>G2 MWh</th><th>Total MWh</th><th>San Mateo MWh</th><th>Pérdida %</th><th>Máx. dem. MW</th><th>Q Rímac m³/s</th><th>Vol. útil MMC</th></tr></thead><tbody id="tbSem"></tbody></table></div></div>
+</section>
+
+<section id="hidrologia"><h2>Hidrología</h2>
+<div class="grid">
+<div class="card"><h3>Caudal promedio del Rímac por semana (m³/s)</h3><div class="ch" id="chRimac"></div></div>
+<div class="card"><h3>Volumen útil de Yuracmayo por semana (MMC)</h3><div class="ch" id="chYura"></div></div>
+<div class="card"><h3>Caudales diarios (m³/s)</h3><div class="ch" id="chCau"></div></div>
+</div>
+</section>
+
+<section id="mercado"><h2>Mercado COES</h2>
+<div class="grid">
+<div class="card"><h3>Costo marginal promedio diario, barra Santa Rosa (US$/MWh)</h3><div class="ch" id="chCmg"></div></div>
+<div class="card"><h3>Promedio por reprogramación</h3><div class="ctl">Día: <select id="selCmg" aria-label="Día"></select></div><div class="ch" id="chRep"></div></div>
+</div>
+</section>
+
+<section id="equipos"><h2>Equipos</h2>
+<div class="card"><h3>Parámetros de los generadores</h3>
+<div class="ctl"><select id="selPar" aria-label="Parámetro"></select><select id="selParF" aria-label="Fecha"></select></div>
+<div class="ch" id="chPar"></div></div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Transformadores T1 y T2 (°C)</h3><div class="ctl">Día: <select id="selTr" aria-label="Día trafos"></select></div><div class="ch" id="chTr"></div></div>
+<div class="card"><h3>Potencia por minuto (MW)</h3><div class="ctl">Día: <select id="selMin" aria-label="Día potencia"></select></div><div class="ch" id="chMin"></div></div>
+<div class="card"><h3>Frecuencia por minuto (Hz)</h3><div class="ch" id="chHz"></div></div>
+</div>
+</section>
+
+<section id="eventos"><h2>Eventos</h2>
+<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th style="text-align:left">Descripción</th></tr></thead><tbody id="tbEv"></tbody></table></div></div>
+</section>
+
+<footer id="pie"></footer>
+</main>
+
+<script>
+const C=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+const fmt=d3.format(',.2f'),fmt1=d3.format(',.1f');
+const ddmm=f=>f.slice(8,10)+'/'+f.slice(5,7)+(f.slice(0,4)!==String(new Date().getFullYear())?'/'+f.slice(2,4):'');
+const $=id=>document.getElementById(id);
+const opts=(sel,vals,lab=v=>v)=>{sel.replaceChildren(...vals.map(v=>new Option(lab(v),v)))};
+
+function xy(el,o){
+  el.replaceChildren();
+  const all=o.series.flatMap(s=>s.vals).concat((o.refs||[]).map(r=>r.v)).filter(v=>v!=null&&isFinite(v));
+  if(!o.labels.length||!all.length){el.textContent='Sin datos';return}
+  const W=Math.max(280,el.clientWidth),H=240,m={t:8,r:10,b:26,l:o.l||48},bar=o.kind==='bar';
+  let lo=bar?Math.min(0,d3.min(all)):d3.min(all),hi=d3.max(all);if(!bar){const p=(hi-lo)*.1||1;lo-=p;hi+=p}
+  const y=d3.scaleLinear([lo,hi],[H-m.b,m.t]).nice();
+  const x=bar?d3.scaleBand(o.labels,[m.l,W-m.r]).padding(.2):d3.scalePoint(o.labels,[m.l,W-m.r]).padding(.3);
+  const cx=l=>bar?x(l)+x.bandwidth()/2:x(l);
+  if(o.series.length>1){const lg=document.createElement('div');lg.className='leg';o.series.forEach((s,i)=>{const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background=C[i%4];sp.append(ic,s.name);lg.append(sp)});el.append(lg)}
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',o.aria||'');
+  y.ticks(5).forEach(t=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(t)).attr('y2',y(t)).style('stroke','var(--grid)');svg.append('text').attr('x',m.l-6).attr('y',y(t)+4).attr('text-anchor','end').text(d3.format(',~g')(t))});
+  const every=Math.max(1,Math.ceil(o.labels.length/Math.max(2,Math.floor((W-m.l-m.r)/(o.tw||52)))));
+  o.labels.forEach((l,i)=>{if(i%every===0)svg.append('text').attr('x',cx(l)).attr('y',H-8).attr('text-anchor','middle').text(l)});
+  if(bar){const k=o.series.length,bw=x.bandwidth()/k;o.series.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;svg.append('rect').attr('x',x(o.labels[i])+j*bw).attr('width',Math.max(1,bw-1)).attr('y',y(Math.max(v,0))).attr('height',Math.abs(y(v)-y(0))).style('fill',C[j%4])}))}
+  else o.series.forEach((s,j)=>{svg.append('path').attr('d',d3.line().defined(v=>v!=null).x((v,i)=>cx(o.labels[i])).y(v=>y(v))(s.vals)).style('fill','none').style('stroke',C[j%4]).style('stroke-width',1.8);if(o.labels.length<=40)s.vals.forEach((v,i)=>{if(v!=null)svg.append('circle').attr('cx',cx(o.labels[i])).attr('cy',y(v)).attr('r',2.5).style('fill',C[j%4])})});
+  (o.refs||[]).forEach(r=>{if(r.v==null)return;svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(r.v)).attr('y2',y(r.v)).style('stroke','var(--bad)').style('stroke-dasharray','4 3');svg.append('text').attr('x',W-m.r).attr('y',y(r.v)-3).attr('text-anchor','end').text(r.t)});
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);
+  svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).style('fill','transparent')
+   .on('pointermove',ev=>{const b=svg.node().getBoundingClientRect(),px=(ev.clientX-b.left)*W/b.width,i=d3.minIndex(o.labels,l=>Math.abs(cx(l)-px));
+     tip.textContent=o.labels[i]+'  '+o.series.map(s=>s.name+': '+(s.vals[i]==null?'—':d3.format(',.~3f')(s.vals[i]))+(o.unit?' '+o.unit:'')).join(' · ');
+     tip.hidden=false;tip.style.left=Math.max(0,Math.min(el.clientWidth-tip.offsetWidth,cx(o.labels[i])*el.clientWidth/W-tip.offsetWidth/2))+'px'})
+   .on('pointerleave',()=>tip.hidden=true);
+}
+const row=(tb,cells,cls)=>{const tr=document.createElement('tr');cells.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v==null||v===''?'—':v;if(cls&&cls[i])td.className=cls[i];tr.append(td)});tb.append(tr)};
+const get=n=>fetch('data/'+n+'?v='+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]);
+
+(async()=>{
+const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta'].map(n=>get(n+'.json')));
+const draws=[];const on=f=>{draws.push(f);f()};
+window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>draws.forEach(f=>f()),150)});
+
+// Resumen
+opts($('selSem'),sem.map(s=>s.semana).reverse(),v=>'S'+v+' · '+(sem.find(s=>s.semana==v).rango||''));
+const kpi=()=>{const s=sem.find(x=>x.semana==$('selSem').value);if(!s)return;
+  $('kGen').textContent=fmt(s.total_mwh);$('kSm').textContent=fmt(s.sanmateo_mwh);$('kPerd').textContent=fmt(s.perdida_pct);$('kQ').textContent=s.q_rimac_m3s==null?'—':fmt(s.q_rimac_m3s);$('kYura').textContent=s.yura_vol_util_mmc==null?'—':fmt(s.yura_vol_util_mmc);
+  $('frase').textContent=`Semana ${s.semana} (${s.rango||'sin rango'}): ${fmt1(s.total_mwh)} MWh generados, ${fmt(s.perdida_pct)} % de pérdida hasta San Mateo.`};
+$('selSem').onchange=kpi;kpi();
+on(()=>xy($('chMes'),{kind:'bar',labels:mes.map(m=>m.mes),series:[{name:'Real',vals:mes.map(m=>m.real_gwh)},{name:'Proyectada',vals:mes.map(m=>m.proy_gwh)},{name:'Año anterior',vals:mes.map(m=>m.anterior_gwh)}],unit:'GWh',aria:'Energía mensual'}));
+const fp=()=>{const n=+$('selRango').value,d=n?dia.slice(-n):dia;xy($('chFp'),{kind:'line',labels:d.map(x=>ddmm(x.fecha)),series:[{name:'Factor de planta',vals:d.map(x=>x.fp_pct)}],unit:'%',tw:56,aria:'Factor de planta diario'})};
+$('selRango').onchange=fp;on(fp);
+
+// Generación
+on(()=>xy($('chSem'),{kind:'bar',labels:sem.map(s=>'S'+s.semana),series:[{name:'Generado',vals:sem.map(s=>s.total_mwh)}],unit:'MWh',tw:40,l:56,aria:'Energía semanal'}));
+on(()=>xy($('chPerd'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Pérdida',vals:sem.map(s=>s.perdida_pct)}],unit:'%',tw:40,aria:'Pérdida semanal'}));
+const dg=dia.filter(x=>x.g1_mwh!=null).slice(-31);
+on(()=>xy($('chDia'),{kind:'bar',labels:dg.map(x=>ddmm(x.fecha)),series:[{name:'G1',vals:dg.map(x=>x.g1_mwh)},{name:'G2',vals:dg.map(x=>x.g2_mwh)}],unit:'MWh',aria:'Energía diaria por unidad'}));
+on(()=>xy($('chMd'),{kind:'line',labels:dg.map(x=>ddmm(x.fecha)),series:[{name:'G1',vals:dg.map(x=>x.md_g1_mw)},{name:'G2',vals:dg.map(x=>x.md_g2_mw)}],unit:'MW',aria:'Máxima demanda diaria'}));
+[...sem].reverse().forEach(s=>row($('tbSem'),[s.semana,s.rango,fmt(s.g1_mwh),fmt(s.g2_mwh),fmt(s.total_mwh),fmt(s.sanmateo_mwh),fmt(s.perdida_pct),fmt(s.md_sanmateo_mw),s.q_rimac_m3s&&fmt(s.q_rimac_m3s),s.yura_vol_util_mmc&&fmt(s.yura_vol_util_mmc)]));
+
+// Hidrología
+on(()=>xy($('chRimac'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Rímac',vals:sem.map(s=>s.q_rimac_m3s)}],unit:'m³/s',tw:40,aria:'Caudal Rímac'}));
+on(()=>xy($('chYura'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Volumen útil',vals:sem.map(s=>s.yura_vol_util_mmc)}],unit:'MMC',tw:40,aria:'Volumen Yuracmayo'}));
+on(()=>xy($('chCau'),{kind:'line',labels:cau.map(x=>ddmm(x.fecha)),series:[{name:'Bocatoma',vals:cau.map(x=>x.q_bocatoma)},{name:'Turbinado',vals:cau.map(x=>x.q_turbinado)},{name:'Senamhi San Mateo',vals:cau.map(x=>x.q_senamhi)}],unit:'m³/s',aria:'Caudales diarios'}));
+
+// Mercado
+on(()=>xy($('chCmg'),{kind:'bar',labels:cmg.map(x=>ddmm(x.fecha)),series:[{name:'Promedio',vals:cmg.map(x=>x.usd_mwh)}],unit:'US$/MWh',aria:'Costo marginal diario'}));
+opts($('selCmg'),cmg.map(x=>x.fecha).reverse(),ddmm);
+const rp=()=>{const d=rep.filter(x=>x.fecha===$('selCmg').value);xy($('chRep'),{kind:'bar',labels:d.map(x=>x.reprog),series:[{name:'Reprogramación',vals:d.map(x=>x.prom_usd_mwh)}],unit:'US$/MWh',aria:'Costo marginal por reprogramación'})};
+$('selCmg').onchange=rp;on(rp);
+
+// Equipos
+const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
+const limPar=p=>/Coj\./.test(p)&&/^Temp/.test(p)?[{v:L('Alarma Temp. Cojinetes'),t:'Alarma'},{v:L('Disparo Temp. Cojinetes'),t:'Disparo'}]
+  :/^Vibraci/.test(p)?[{v:L('Alarma Vibraciones'),t:'Alarma'},{v:L('Disparo Vibraciones'),t:'Disparo'}]
+  :/^Temp. Fase/.test(p)?[{v:L('Alarma Temp. Devanados'),t:'Alarma'},{v:L('Disparo Temp. Devanados'),t:'Disparo'}]:[];
+opts($('selPar'),[...new Set(par.map(x=>x.parametro))]);opts($('selParF'),[...new Set(par.map(x=>x.fecha))].reverse(),ddmm);
+const pr=()=>{const p=$('selPar').value,d=par.filter(x=>x.parametro===p&&x.fecha===$('selParF').value);
+  xy($('chPar'),{kind:'line',labels:d.map(x=>x.hora+' h'),series:[{name:'G1',vals:d.map(x=>x.g1)},{name:'G2',vals:d.map(x=>x.g2)}],unit:d[0]?d[0].unidad:'',refs:limPar(p),aria:p})};
+const fParam=()=>{const o=[...$('selParF').options].find(o=>par.some(x=>x.fecha===o.value&&x.parametro===$('selPar').value));if(o)$('selParF').value=o.value};
+fParam();$('selPar').onchange=()=>{if(!par.some(x=>x.fecha===$('selParF').value&&x.parametro===$('selPar').value))fParam();pr()};$('selParF').onchange=pr;on(pr);
+opts($('selTr'),[...new Set(tr.map(x=>x.fecha))].reverse(),ddmm);
+const trd=()=>{const d=tr.filter(x=>x.fecha===$('selTr').value),hs=[...new Set(d.map(x=>x.hora))],s=(eq,m)=>hs.map(h=>(d.find(x=>x.hora===h&&x.equipo===eq&&x.medicion.startsWith(m))||{}).valor);
+  xy($('chTr'),{kind:'line',labels:hs,series:[{name:'T1 devanado',vals:s('T1','TEMP. DEVANADO')},{name:'T2 devanado',vals:s('T2','TEMP. DEVANADO')},{name:'T1 aceite',vals:s('T1','TEMP. ACEITE')},{name:'T2 aceite',vals:s('T2','TEMP. ACEITE')}],unit:'°C',refs:[{v:L('Alarma Temp. Devanado trafo'),t:'Alarma devanado'},{v:L('Alarma Temp. Aceite trafo'),t:'Alarma aceite'}],aria:'Temperaturas de trafos'})};
+$('selTr').onchange=trd;on(trd);
+opts($('selMin'),seg.map(x=>x.fecha).reverse(),ddmm);
+let mins=[];const md=()=>{xy($('chMin'),{kind:'line',labels:mins.map(x=>x.hora),series:[{name:'G1',vals:mins.map(x=>x.g1_mw)},{name:'G2',vals:mins.map(x=>x.g2_mw)}],unit:'MW',tw:60,aria:'Potencia por minuto'});
+  xy($('chHz'),{kind:'line',labels:mins.map(x=>x.hora),series:[{name:'G1',vals:mins.map(x=>x.g1_hz)},{name:'G2',vals:mins.map(x=>x.g2_hz)}],unit:'Hz',tw:60,l:52,aria:'Frecuencia por minuto'})};
+const ld=async()=>{mins=$('selMin').value?await get('minuto/'+$('selMin').value+'.json'):[];md()};
+$('selMin').onchange=ld;draws.push(md);ld();
+
+// Eventos
+ev.forEach(e=>row($('tbEv'),[ddmm(e.fecha),e.hora,e.descripcion],[0,0,'t']));
+$('pie').textContent=`Datos generados: ${meta.generado?new Date(meta.generado).toLocaleString('es-PE'):'—'} · ${meta.archivos||0} archivos procesados`+(meta.avisos&&meta.avisos.length?' · Avisos: '+meta.avisos.join(' | '):'');
+})();
+</script>
+</body>
+</html>
