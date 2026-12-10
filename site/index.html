@@ -6,14 +6,15 @@
 <title>Dashboard C.H. Huanchor</title>
 <script src="d3.min.js"></script>
 <style>
-:root{--bg:#f7f7f5;--panel:#fff;--fg:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--grid:#ecebe6;--c1:#1f6fb2;--c2:#e07b39;--c3:#3a9d5d;--c4:#8e5cc2;--bad:#c0392b}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--panel:#252524;--fg:#ececea;--muted:#a3a29d;--line:#3a3a38;--grid:#2f2f2d;--c1:#5aa3e0;--c2:#f0995e;--c3:#62c086;--c4:#b48ae0;--bad:#ef6f61}}
+:root{--bg:#f7f7f5;--panel:#fff;--fg:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--grid:#ecebe6;--c1:#1f6fb2;--c2:#e07b39;--c3:#3a9d5d;--c4:#8e5cc2;--c5:#c2a01f;--c6:#2aa3a3;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--panel:#252524;--fg:#ececea;--muted:#a3a29d;--line:#3a3a38;--grid:#2f2f2d;--c1:#5aa3e0;--c2:#f0995e;--c3:#62c086;--c4:#b48ae0;--c5:#e0c050;--c6:#4cc7c7;--bad:#ef6f61}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
 header h1{font-size:20px;margin:0}header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
 nav{display:flex;gap:6px;flex-wrap:wrap}nav a{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none}
 main{max-width:1200px;margin:0 auto;padding:12px 16px 40px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:14px;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.sub{font-size:13px;color:var(--muted);margin:-4px 0 10px}.tbl td.h{text-align:left;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
 .k{font-size:26px;font-variant-numeric:tabular-nums}.l{font-size:12px;color:var(--muted)}
@@ -30,10 +31,39 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--mut
 <header>
 <h1>C.H. Huanchor · Operación</h1>
 <p id="frase">Cargando datos…</p>
-<nav><a href="#resumen">Resumen</a><a href="#generacion">Generación</a><a href="#hidrologia">Hidrología</a><a href="#mercado">Mercado COES</a><a href="#equipos">Equipos</a><a href="#eventos">Eventos</a></nav>
+<nav><a href="#registro">Registro diario</a><a href="#resumen">Resumen</a><a href="#generacion">Generación</a><a href="#hidrologia">Hidrología</a><a href="#mercado">Mercado COES</a><a href="#equipos">Equipos</a><a href="#eventos">Eventos</a></nav>
 </header>
 <main>
-<section id="resumen">
+<section id="registro"><h2 style="margin-top:8px">Registro diario de operaciones</h2>
+<div class="ctl">Día: <select id="selDia" aria-label="Día del registro"></select><span id="turnos" class="sub" style="margin:0"></span></div>
+<div class="card" style="margin-bottom:12px"><h3>I. Generación del día</h3><div class="grid" style="align-items:start"><div class="tw"><table class="tbl"><thead><tr><th></th><th>UG1</th><th>UG2</th><th>Total</th></tr></thead><tbody id="tbGen"></tbody></table></div>
+<div class="kpis"><div><div class="l">Factor de planta día</div><div class="k" id="rFpD">—</div></div><div><div class="l">Factor de planta mes</div><div class="k" id="rFpM">—</div></div><div><div class="l">Costo marginal (US$/MWh)</div><div class="k" id="rCmg">—</div></div><div><div class="l">Generada / proyectada día</div><div class="k" id="rGP">—</div></div></div></div></div>
+<div class="grid">
+<div class="card"><h3>Potencia cada 30 minutos (MW)</h3><div class="ch" id="rPot"></div></div>
+<div class="card"><h3>Energía diaria del mes (MWh)</h3><div class="ch" id="rEne"></div></div>
+<div class="card"><h3>Producción real vs proyectada del mes (MWh/día)</h3><div class="ch" id="rProy"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="thMes"></thead><tbody id="tbMes"></tbody></table></div></div>
+<h3 style="margin:18px 0 8px">III. Hidrología</h3>
+<div class="kpis"><div class="card"><div class="l">Caudal del río en bocatoma (m³/s)</div><div class="k" id="rQb">—</div></div><div class="card"><div class="l">Caudal turbinado (m³/s)</div><div class="k" id="rQt">—</div></div><div class="card"><div class="l">Caudal ecológico (m³/s)</div><div class="k" id="rQe">—</div></div><div class="card"><div class="l">Caudal del río, promedio del mes (m³/s)</div><div class="k" id="rQm">—</div></div></div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Promedio de caudal del día, mes en curso (m³/s)</h3><div class="ch" id="rCau"></div></div>
+<div class="card"><h3>Volumen de la represa Yuracmayo por semana (MMC)</h3><div class="ch" id="rYura"></div></div>
+</div>
+<h3 style="margin:18px 0 8px">IV. Parámetros críticos de operación</h3>
+<div class="grid">
+<div class="card"><h3>Grupo 1: temperatura de cojinetes (°C) y vibraciones (mm/s)</h3><div class="ch" id="rCoj1"></div></div>
+<div class="card"><h3>Grupo 2: temperatura de cojinetes (°C) y vibraciones (mm/s)</h3><div class="ch" id="rCoj2"></div></div>
+<div class="card"><h3>Grupo 1: temperatura de devanados (°C)</h3><div class="ch" id="rDev1"></div></div>
+<div class="card"><h3>Grupo 2: temperatura de devanados (°C)</h3><div class="ch" id="rDev2"></div></div>
+<div class="card"><h3>Transformador de potencia T1 (°C)</h3><div class="ch" id="rT1"></div></div>
+<div class="card"><h3>Transformador de potencia T2 (°C)</h3><div class="ch" id="rT2"></div></div>
+</div>
+<h3 style="margin:18px 0 8px">V. Eventos importantes del día</h3>
+<div class="card"><div class="tw"><table><thead><tr><th>Hora</th><th style="text-align:left">Descripción</th></tr></thead><tbody id="tbEvD"></tbody></table></div></div>
+</section>
+
+<section id="resumen"><h2>Resumen semanal</h2>
 <div class="ctl">Semana: <select id="selSem" aria-label="Semana"></select></div>
 <div class="kpis">
 <div class="card"><div class="l">Energía generada (MWh)</div><div class="k" id="kGen">—</div></div>
@@ -92,7 +122,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--mut
 </main>
 
 <script>
-const C=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+const C=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
 const fmt=d3.format(',.2f'),fmt1=d3.format(',.1f');
 const ddmm=f=>f.slice(8,10)+'/'+f.slice(5,7)+(f.slice(0,4)!==String(new Date().getFullYear())?'/'+f.slice(2,4):'');
 const $=id=>document.getElementById(id);
@@ -100,25 +130,36 @@ const opts=(sel,vals,lab=v=>v)=>{sel.replaceChildren(...vals.map(v=>new Option(l
 
 function xy(el,o){
   el.replaceChildren();
-  const all=o.series.flatMap(s=>s.vals).concat((o.refs||[]).map(r=>r.v)).filter(v=>v!=null&&isFinite(v));
+  const S1=o.series.filter(s=>!s.y2),S2=o.series.filter(s=>s.y2);
+  const vals=ss=>ss.flatMap(s=>s.vals).filter(v=>v!=null&&isFinite(v));
+  const all=vals(S1).concat((o.refs||[]).map(r=>r.v).filter(v=>v!=null)).concat(o.band?[...o.band.lo,...o.band.hi].filter(v=>v!=null):[]);
   if(!o.labels.length||!all.length){el.textContent='Sin datos';return}
-  const W=Math.max(280,el.clientWidth),H=240,m={t:8,r:10,b:26,l:o.l||48},bar=o.kind==='bar';
-  let lo=bar?Math.min(0,d3.min(all)):d3.min(all),hi=d3.max(all);if(!bar){const p=(hi-lo)*.1||1;lo-=p;hi+=p}
-  const y=d3.scaleLinear([lo,hi],[H-m.b,m.t]).nice();
+  const W=Math.max(280,el.clientWidth),H=o.h||240,m={t:8,r:S2.length?44:10,b:26,l:o.l||48},bar=o.kind==='bar';
+  const dom=(v,z)=>{let lo=z?Math.min(0,d3.min(v)):d3.min(v),hi=d3.max(v);if(!z){const p=(hi-lo)*.1||1;lo-=p;hi+=p}return[lo,hi]};
+  const y=d3.scaleLinear(dom(all,bar||o.zero),[H-m.b,m.t]).nice();
+  const y2=S2.length?d3.scaleLinear(dom(vals(S2),true),[H-m.b,m.t]).nice():null;
   const x=bar?d3.scaleBand(o.labels,[m.l,W-m.r]).padding(.2):d3.scalePoint(o.labels,[m.l,W-m.r]).padding(.3);
   const cx=l=>bar?x(l)+x.bandwidth()/2:x(l);
-  if(o.series.length>1){const lg=document.createElement('div');lg.className='leg';o.series.forEach((s,i)=>{const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background=C[i%4];sp.append(ic,s.name);lg.append(sp)});el.append(lg)}
+  const col=s=>s.color||C[o.series.indexOf(s)%C.length];
+  if(o.series.length>1||o.band){const lg=document.createElement('div');lg.className='leg';
+    if(o.band){const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background='var(--grid)';sp.append(ic,o.band.name);lg.append(sp)}
+    o.series.forEach(s=>{const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background=col(s);sp.append(ic,s.name+(s.y2?' (eje der.)':''));lg.append(sp)});el.append(lg)}
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',o.aria||'');
   y.ticks(5).forEach(t=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(t)).attr('y2',y(t)).style('stroke','var(--grid)');svg.append('text').attr('x',m.l-6).attr('y',y(t)+4).attr('text-anchor','end').text(d3.format(',~g')(t))});
+  if(y2)y2.ticks(5).forEach(t=>svg.append('text').attr('x',W-m.r+6).attr('y',y2(t)+4).text(d3.format(',~g')(t)));
   const every=Math.max(1,Math.ceil(o.labels.length/Math.max(2,Math.floor((W-m.l-m.r)/(o.tw||52)))));
   o.labels.forEach((l,i)=>{if(i%every===0)svg.append('text').attr('x',cx(l)).attr('y',H-8).attr('text-anchor','middle').text(l)});
-  if(bar){const k=o.series.length,bw=x.bandwidth()/k;o.series.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;svg.append('rect').attr('x',x(o.labels[i])+j*bw).attr('width',Math.max(1,bw-1)).attr('y',y(Math.max(v,0))).attr('height',Math.abs(y(v)-y(0))).style('fill',C[j%4])}))}
-  else o.series.forEach((s,j)=>{svg.append('path').attr('d',d3.line().defined(v=>v!=null).x((v,i)=>cx(o.labels[i])).y(v=>y(v))(s.vals)).style('fill','none').style('stroke',C[j%4]).style('stroke-width',1.8);if(o.labels.length<=40)s.vals.forEach((v,i)=>{if(v!=null)svg.append('circle').attr('cx',cx(o.labels[i])).attr('cy',y(v)).attr('r',2.5).style('fill',C[j%4])})});
-  (o.refs||[]).forEach(r=>{if(r.v==null)return;svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(r.v)).attr('y2',y(r.v)).style('stroke','var(--bad)').style('stroke-dasharray','4 3');svg.append('text').attr('x',W-m.r).attr('y',y(r.v)-3).attr('text-anchor','end').text(r.t)});
+  if(o.band)svg.append('path').attr('d',d3.area().defined((d,i)=>o.band.lo[i]!=null&&o.band.hi[i]!=null).x((d,i)=>cx(o.labels[i])).y0((d,i)=>y(o.band.lo[i])).y1((d,i)=>y(o.band.hi[i]))(o.labels)).style('fill','var(--grid)');
+  const bars=bar?S1.filter(s=>!s.line):[],bw=bars.length?x.bandwidth()/bars.length:0;
+  bars.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;svg.append('rect').attr('x',x(o.labels[i])+j*bw).attr('width',Math.max(1,bw-1)).attr('y',y(Math.max(v,0))).attr('height',Math.abs(y(v)-y(0))).style('fill',col(s))}));
+  o.series.filter(s=>!bar||s.line||s.y2).forEach(s=>{const yy=s.y2?y2:y,c=col(s);
+    svg.append('path').attr('d',d3.line().defined(v=>v!=null).x((v,i)=>cx(o.labels[i])).y(v=>yy(v))(s.vals)).style('fill','none').style('stroke',c).style('stroke-width',s.w||1.8).style('stroke-dasharray',s.dash||null);
+    if(o.labels.length<=40&&!s.nodots)s.vals.forEach((v,i)=>{if(v!=null)svg.append('circle').attr('cx',cx(o.labels[i])).attr('cy',yy(v)).attr('r',2.5).style('fill',c)})});
+  (o.refs||[]).forEach(r=>{if(r.v==null)return;svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(r.v)).attr('y2',y(r.v)).style('stroke',r.color||'var(--bad)').style('stroke-dasharray','4 3');svg.append('text').attr('x',W-m.r).attr('y',y(r.v)-3).attr('text-anchor','end').text(r.t)});
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);
   svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).style('fill','transparent')
    .on('pointermove',ev=>{const b=svg.node().getBoundingClientRect(),px=(ev.clientX-b.left)*W/b.width,i=d3.minIndex(o.labels,l=>Math.abs(cx(l)-px));
-     tip.textContent=o.labels[i]+'  '+o.series.map(s=>s.name+': '+(s.vals[i]==null?'—':d3.format(',.~3f')(s.vals[i]))+(o.unit?' '+o.unit:'')).join(' · ');
+     tip.textContent=o.labels[i]+'  '+o.series.map(s=>s.name+': '+(s.vals[i]==null?'—':d3.format(',.~3f')(s.vals[i])+(s.unit||o.unit?' '+(s.unit||o.unit):''))).join(' · ')+(o.band&&o.band.lo[i]!=null?` · ${o.band.name}: ${o.band.lo[i]}–${o.band.hi[i]}`:'');
      tip.hidden=false;tip.style.left=Math.max(0,Math.min(el.clientWidth-tip.offsetWidth,cx(o.labels[i])*el.clientWidth/W-tip.offsetWidth/2))+'px'})
    .on('pointerleave',()=>tip.hidden=true);
 }
@@ -126,17 +167,71 @@ const row=(tb,cells,cls)=>{const tr=document.createElement('tr');cells.forEach((
 const get=n=>fetch('data/'+n+'?v='+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]);
 
 (async()=>{
-const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta'].map(n=>get(n+'.json')));
+const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo'].map(n=>get(n+'.json')));
+const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
 const draws=[];const on=f=>{draws.push(f);f()};
 window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>draws.forEach(f=>f()),150)});
 
+
+// ---------------- Registro diario (mismo orden que el PDF GEN-PRO-01-R2)
+const fechas=[...new Set([...reg.map(x=>x.fecha),...dia.filter(x=>x.g1_mwh!=null).map(x=>x.fecha),...seg.map(x=>x.fecha),...tr.map(x=>x.fecha),...par.map(x=>x.fecha)])].sort().reverse();
+const defDia=reg.length?reg[reg.length-1].fecha:fechas[0];
+opts($('selDia'),fechas,f=>f.split('-').reverse().join('/'));$('selDia').value=defDia;
+const T=v=>v==null?'—':fmt(v),P=v=>v==null?'—':fmt(v)+' %';
+const mPar=(f,p)=>par.filter(x=>x.fecha===f&&x.parametro===p);
+const H=[2,4,8,10,12,14,16,18,20,22,24];
+const serieH=(f,p,g)=>H.map(h=>(mPar(f,p).find(x=>x.hora===h)||{})[g]??null);
+let minsDia=[];
+const regDraw=()=>{
+  const f=$('selDia').value,mesK=f.slice(0,7),R=reg.find(x=>x.fecha===f)||{},D=dia.find(x=>x.fecha===f)||{};
+  $('turnos').textContent=R.turno_noche?`Turno noche: ${R.turno_noche} · Turno día: ${R.turno_dia}`:'';
+  const tb=$('tbGen');tb.replaceChildren();
+  [['Máximo del día [MW]',R.max_g1_mw??D.md_g1_mw,R.max_g2_mw??D.md_g2_mw,R.max_total_mw??D.md_total_mw,T],
+   ['Energía diaria [MWh]',R.g1_mwh??D.g1_mwh,R.g2_mwh??D.g2_mwh,R.total_mwh??D.total_mwh,T],
+   ['Energía en bornes acumulada [MWh]',R.acum_g1_mwh,R.acum_g2_mwh,R.acum_total_mwh,T],
+   ['Disponibilidad diaria',R.disp_g1_pct,R.disp_g2_pct,null,P],
+   ['Disponibilidad promedio mensual',R.disp_mes_g1_pct,R.disp_mes_g2_pct,null,P]].forEach(([n,a,b,c,F])=>row(tb,[n,F(a),F(b),c==null?'':F(c)],['h']));
+  $('rFpD').textContent=P(R.fp_dia_pct??D.fp_pct);$('rFpM').textContent=P(R.fp_mes_pct);
+  $('rCmg').textContent=T(R.cmg_usd_mwh??(cmg.find(x=>x.fecha===f)||{}).usd_mwh);$('rGP').textContent=P(R.gen_proy_dia_pct);
+  const hh=[];for(let i=0;i<minsDia.length;i+=30){const b=minsDia.slice(i,i+30);hh.push({h:b[0].hora,g1:d3.mean(b,x=>x.g1_mw),g2:d3.mean(b,x=>x.g2_mw)})}
+  xy($('rPot'),{kind:'bar',labels:hh.map(x=>x.h),series:[{name:'Huanchor 1',vals:hh.map(x=>x.g1)},{name:'Huanchor 2',vals:hh.map(x=>x.g2)}],unit:'MW',tw:44,aria:'Potencia cada 30 minutos'});
+  const dm=dia.filter(x=>x.fecha.startsWith(mesK)&&x.g1_mwh!=null);
+  xy($('rEne'),{kind:'bar',labels:dm.map(x=>+x.fecha.slice(8)),series:[{name:'G1',vals:dm.map(x=>x.g1_mwh)},{name:'G2',vals:dm.map(x=>x.g2_mwh)},{name:'Total',vals:dm.map(x=>x.total_mwh),line:true,color:'var(--bad)'}],unit:'MWh',tw:24,aria:'Energía diaria del mes'});
+  const dp=dia.filter(x=>x.fecha.startsWith(mesK));
+  xy($('rProy'),{kind:'line',labels:dp.map(x=>+x.fecha.slice(8)),series:[{name:'Proyectada',vals:dp.map(x=>x.proy_mwh??null),dash:'5 3'},{name:'Real',vals:dp.map(x=>x.total_mwh??null)}],unit:'MWh',tw:24,aria:'Producción real y proyectada'});
+  const ms=mes.filter(m=>m.mes!=='TOTAL'),tot=mes.find(m=>m.mes==='TOTAL')||{},sum=k=>d3.sum(ms,m=>m[k]||0);
+  $('thMes').replaceChildren();const thr=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(m=>m.mes),'TOTAL'].forEach(t=>{const th=document.createElement('th');th.textContent=t;thr.append(th)});$('thMes').append(thr);
+  const tm=$('tbMes');tm.replaceChildren();
+  [['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(m=>m[k]==null?'':fmt(m[k])),fmt(sum(k))],['h']));
+  row(tm,['Generada / proyectada (a la fecha)',...ms.map(m=>m.gen_proy_pct==null?'':fmt1(m.gen_proy_pct)+' %'),tot.gen_proy_pct==null?'':fmt1(tot.gen_proy_pct)+' %'],['h']);
+  $('rQb').textContent=T(R.q_bocatoma);$('rQt').textContent=T(R.q_turbinado);$('rQe').textContent=T(R.q_ecologico);$('rQm').textContent=T(R.q_rio_mes);
+  const cm=cau.filter(x=>x.fecha.startsWith(mesK));
+  xy($('rCau'),{kind:'line',labels:cm.map(x=>+x.fecha.slice(8)),series:[{name:'Turbinado',vals:cm.map(x=>x.q_turbinado??null)},{name:'Vertido',vals:cm.map(x=>x.q_vertido??null)},{name:'Q bocatoma',vals:cm.map(x=>x.q_bocatoma??null)}],unit:'m³/s',zero:true,tw:24,aria:'Caudal del día'});
+  if(yura.anios){const ys=yura.anios.filter(a=>a.anio>=+f.slice(0,4)-4);
+    xy($('rYura'),{kind:'line',h:280,labels:d3.range(1,54).map(String),band:{name:'Rango P10–P90',lo:yura.p10,hi:yura.p90},
+      series:[{name:'P50',vals:yura.p50,color:'var(--muted)',dash:'4 3',nodots:true},...ys.map(a=>({name:String(a.anio),vals:a.vol_mmc,nodots:true,w:a.anio==+f.slice(0,4)?3:1.5}))],unit:'MMC',tw:28,aria:'Volumen Yuracmayo por semana'})}
+  const pf=[...new Set(par.filter(x=>x.fecha<=f).map(x=>x.fecha))].pop()||f;
+  [['rCoj1','g1'],['rCoj2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),series:[
+    ...['Temp. Coj. Empuje 1 lado turbina','Temp. Coj. Empuje 2 lado turbina','Temp. Coj. Guía lado turbina','Temp. Coj. Guía lado opuesto turbina'].map(p=>({name:p.replace('Temp. Coj. ',''),vals:serieH(pf,p,g),unit:'°C'})),
+    ...['Vibración Coj. Lado Accionamiento','Vibración Coj. Lado Opuesto Accionamiento'].map(p=>({name:p.replace('Vibración Coj. ','Vibr. '),vals:serieH(pf,p,g),y2:true,dash:'4 3',unit:'mm/s'}))],
+    refs:[{v:L('Alarma Temp. Cojinetes'),t:'Alarma'},{v:L('Disparo Temp. Cojinetes'),t:'Disparo'}],aria:'Cojinetes y vibraciones '+g}));
+  [['rDev1','g1'],['rDev2','g2']].forEach(([id,g])=>xy($(id),{kind:'line',labels:H.map(h=>h+' h'),series:['R','S','T'].map(fz=>({name:'Fase '+fz,vals:serieH(pf,'Temp. Fase '+fz+' generador',g)})),unit:'°C',
+    refs:[{v:L('Alarma Temp. Devanados'),t:'Alarma'},{v:L('Disparo Temp. Devanados'),t:'Disparo'}],aria:'Devanados '+g}));
+  const tf=[...new Set(tr.filter(x=>x.fecha<=f).map(x=>x.fecha))].pop()||f,td=tr.filter(x=>x.fecha===tf),hs=[...new Set(td.map(x=>x.hora))];
+  const ts=(eq,m)=>hs.map(h=>(td.find(x=>x.hora===h&&x.equipo===eq&&x.medicion.startsWith(m))||{}).valor??null);
+  ['T1','T2'].forEach(eq=>xy($('r'+eq),{kind:'line',labels:hs,series:[{name:'Devanado',vals:ts(eq,'TEMP. DEVANADO')},{name:'Aceite',vals:ts(eq,'TEMP. ACEITE')}],unit:'°C',
+    refs:[{v:L('Alarma Temp. Devanado trafo'),t:'Alarma devanado'},{v:L('Alarma Temp. Aceite trafo'),t:'Alarma aceite',color:'var(--c2)'}],aria:'Transformador '+eq}));
+  const te=$('tbEvD');te.replaceChildren();const e=ev.filter(x=>x.fecha===f);if(!e.length)row(te,['','Sin eventos registrados para este día'],[0,'t']);e.forEach(x=>row(te,[x.hora,x.descripcion],[0,'t']));
+};
+const regLoad=async()=>{const f=$('selDia').value;minsDia=seg.some(x=>x.fecha===f)?await get('minuto/'+f+'.json'):[];regDraw()};
+$('selDia').onchange=regLoad;draws.push(regDraw);await regLoad();
 // Resumen
 opts($('selSem'),sem.map(s=>s.semana).reverse(),v=>'S'+v+' · '+(sem.find(s=>s.semana==v).rango||''));
 const kpi=()=>{const s=sem.find(x=>x.semana==$('selSem').value);if(!s)return;
   $('kGen').textContent=fmt(s.total_mwh);$('kSm').textContent=fmt(s.sanmateo_mwh);$('kPerd').textContent=fmt(s.perdida_pct);$('kQ').textContent=s.q_rimac_m3s==null?'—':fmt(s.q_rimac_m3s);$('kYura').textContent=s.yura_vol_util_mmc==null?'—':fmt(s.yura_vol_util_mmc);
   $('frase').textContent=`Semana ${s.semana} (${s.rango||'sin rango'}): ${fmt1(s.total_mwh)} MWh generados, ${fmt(s.perdida_pct)} % de pérdida hasta San Mateo.`};
 $('selSem').onchange=kpi;kpi();
-on(()=>xy($('chMes'),{kind:'bar',labels:mes.map(m=>m.mes),series:[{name:'Real',vals:mes.map(m=>m.real_gwh)},{name:'Proyectada',vals:mes.map(m=>m.proy_gwh)},{name:'Año anterior',vals:mes.map(m=>m.anterior_gwh)}],unit:'GWh',aria:'Energía mensual'}));
+on(()=>xy($('chMes'),{kind:'bar',labels:mes.filter(m=>m.mes!=='TOTAL').map(m=>m.mes),series:[{name:'Real',vals:mes.filter(m=>m.mes!=='TOTAL').map(m=>m.real_gwh)},{name:'Proyectada',vals:mes.filter(m=>m.mes!=='TOTAL').map(m=>m.proy_gwh)},{name:'Año anterior',vals:mes.filter(m=>m.mes!=='TOTAL').map(m=>m.anterior_gwh)}],unit:'GWh',aria:'Energía mensual'}));
 const fp=()=>{const n=+$('selRango').value,d=n?dia.slice(-n):dia;xy($('chFp'),{kind:'line',labels:d.map(x=>ddmm(x.fecha)),series:[{name:'Factor de planta',vals:d.map(x=>x.fp_pct)}],unit:'%',tw:56,aria:'Factor de planta diario'})};
 $('selRango').onchange=fp;on(fp);
 
@@ -160,7 +255,6 @@ const rp=()=>{const d=rep.filter(x=>x.fecha===$('selCmg').value);xy($('chRep'),{
 $('selCmg').onchange=rp;on(rp);
 
 // Equipos
-const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
 const limPar=p=>/Coj\./.test(p)&&/^Temp/.test(p)?[{v:L('Alarma Temp. Cojinetes'),t:'Alarma'},{v:L('Disparo Temp. Cojinetes'),t:'Disparo'}]
   :/^Vibraci/.test(p)?[{v:L('Alarma Vibraciones'),t:'Alarma'},{v:L('Disparo Vibraciones'),t:'Disparo'}]
   :/^Temp. Fase/.test(p)?[{v:L('Alarma Temp. Devanados'),t:'Alarma'},{v:L('Disparo Temp. Devanados'),t:'Disparo'}]:[];

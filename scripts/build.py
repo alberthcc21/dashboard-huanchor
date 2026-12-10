@@ -151,6 +151,8 @@ def leer_registro_dia(p):
         mensual = {'anio': int(fecha[:4]), 'meses': meses, 'real_gwh': val('Energía generada ' + fecha[:4]),
                    'proy_gwh': val('Energía Proyectada'), 'anterior_gwh': val(f'Energía generada {int(fecha[:4]) - 1}'),
                    'sein_gwh': val('Energia Entregada al SEIN')}
+        gp = fila('Generada  /  Proyectada Mensual')  # el formato ajusta el mes en curso a los días transcurridos
+        mensual['gen_proy_pct'] = [r(num(ws.cell(gp[0], h[1] + i).value) * 100, 2) if gp and num(ws.cell(gp[0], h[1] + i).value) else None for i in range(13)]
     ev = []
     it = find(ws, lambda t: t == 'ITEM', rows=(100, ws.max_row))
     if it:
@@ -158,8 +160,17 @@ def leer_registro_dia(p):
             desc = ws.cell(rr, 6).value
             if desc:
                 ev.append({'fecha': fecha, 'hora': str(ws.cell(rr, 4).value or ''), 'descripcion': str(desc).strip()})
-    return {'fecha': fecha, 'mensual': mensual, 'eventos': ev,
-            'cmg_usd_mwh': r(num(ws['R13'].value)), 'fp_mes_pct': r((num(ws['P14'].value) or 0) * 100, 2)}
+    v = lambda c: num(ws[c].value)
+    pct = lambda c: r(v(c) * 100, 2) if v(c) is not None and v(c) <= 1.5 else r(v(c), 2)  # unas celdas vienen en fracción y otras en %
+    dia = {'fecha': fecha, 'turno_noche': ws['K6'].value, 'turno_dia': ws['K7'].value,
+           'max_g1_mw': r(v('G10')), 'max_g2_mw': r(v('K10')), 'max_total_mw': r(v('P10')),
+           'g1_mwh': r(v('G11'), 2), 'g2_mwh': r(v('K11'), 2), 'total_mwh': r(v('P11'), 2),
+           'acum_g1_mwh': r(v('G12'), 1), 'acum_g2_mwh': r(v('K12'), 1), 'acum_total_mwh': r(v('P12'), 1),
+           'disp_g1_pct': pct('G13'), 'disp_g2_pct': pct('K13'), 'disp_mes_g1_pct': pct('G14'), 'disp_mes_g2_pct': pct('K14'),
+           'fp_dia_pct': pct('P13'), 'fp_mes_pct': pct('P14'), 'cmg_usd_mwh': r(v('R13')),
+           'gen_proy_dia_pct': pct('I64'),
+           'q_bocatoma': r(v('G69')), 'q_turbinado': r(v('J69')), 'q_ecologico': r(v('N69')), 'q_rio_mes': r(v('Q69'))}
+    return {'fecha': fecha, 'mensual': mensual, 'eventos': ev, 'dia': dia}
 
 
 # ------------------------------------------------------- control de parámetros G1/G2
@@ -299,6 +310,23 @@ def leer_resumen_fp(p):
     return list(out.values())
 
 
+# ------------------------------------- volumen Yuracmayo por semana y año (resumen semanal)
+def leer_yuracmayo(p):
+    wb = load(p)
+    if 'Yuracmayo' not in wb.sheetnames:
+        return None
+    ws = wb['Yuracmayo']
+    anios = {}
+    for rr in range(70, 95):  # bloque de años: col AE = año, AF..CF = semanas 1..53
+        a = ws.cell(rr, 31).value
+        if isinstance(a, int) and 2000 < a < 2100 and a not in anios:
+            vals = [num(ws.cell(rr, c).value) for c in range(32, 85)]
+            anios[a] = [r(x) if x else None for x in vals]  # 0 = semana sin dato
+    band = [[r(num(ws.cell(rr, c).value)) for c in (27, 28, 29)] for rr in range(96, 149)]  # P10, P50, P90
+    return {'anios': [{'anio': a, 'vol_mmc': v} for a, v in sorted(anios.items())],
+            'p10': [b[0] for b in band], 'p50': [b[1] for b in band], 'p90': [b[2] for b in band]}
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -320,19 +348,26 @@ def main():
             diario[x['fecha']] = {**diario.get(x['fecha'], {}), **x}
     w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
 
-    mensual, eventos, cmg_dia = None, [], {}
+    yura = None
+    for p in files('reporte_semanal', '.xlsx'):
+        yura = safe(leer_yuracmayo, p) or yura
+    w('yuracmayo.json', yura or {})
+
+    mensual, eventos, dias_reg = None, [], {}
     for p in files('registro_diario', '.xlsx'):
         x = safe(leer_registro_dia, p)
         if x:
             if x['mensual'] and (mensual is None or x['fecha'] >= mensual['_fecha']):
                 mensual = {**x['mensual'], '_fecha': x['fecha']}
             eventos = [e for e in eventos if e['fecha'] != x['fecha']] + x['eventos']
-            cmg_dia[x['fecha']] = x['cmg_usd_mwh']
+            dias_reg[x['fecha']] = x['dia']
     rows = []
     if mensual:
-        rows = [{'mes': m, 'real_gwh': a, 'proy_gwh': b, 'anterior_gwh': c, 'sein_gwh': d}
-                for m, a, b, c, d in zip(mensual['meses'], mensual['real_gwh'], mensual['proy_gwh'], mensual['anterior_gwh'], mensual['sein_gwh'])]
+        rows = [{'mes': m, 'real_gwh': a, 'proy_gwh': b, 'anterior_gwh': c, 'sein_gwh': d, 'gen_proy_pct': e}
+                for m, a, b, c, d, e in zip(mensual['meses'] + ['TOTAL'], mensual['real_gwh'] + [None], mensual['proy_gwh'] + [None],
+                                            mensual['anterior_gwh'] + [None], mensual['sein_gwh'] + [None], mensual['gen_proy_pct'])]
     w('mensual.json', rows)
+    w('registro_dias.json', sorted(dias_reg.values(), key=lambda x: x['fecha']))
     w('eventos.json', sorted(eventos, key=lambda e: e['fecha'], reverse=True))
 
     par, lim = {}, {}
