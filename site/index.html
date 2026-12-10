@@ -25,6 +25,9 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
 .tw{overflow:auto;max-height:380px}table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{position:sticky;top:0;background:var(--panel)}th:first-child,td:first-child{text-align:left}td.t{text-align:left;white-space:normal;min-width:280px}
+h3{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.zoom{flex:none;font:inherit;font-size:12px;padding:1px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}.zoom:hover{color:var(--fg);border-color:var(--fg)}
+dialog.pop{width:min(1200px,96vw);max-height:94vh;border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--panel);color:var(--fg)}dialog.pop::backdrop{background:#0008}
+.pop-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.pop-h h2{margin:0;font-size:18px}.pop-d{color:var(--muted);font-size:13.5px;margin:6px 0 10px;max-width:900px}.pop .ch{min-height:0}
 footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--muted);font-size:11px}
 </style>
 </head>
@@ -109,6 +112,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--mut
 <section id="recursos" class="tab" hidden><p class="wip">En construcción: falta definir el formato de horas trabajadas.</p></section>
 <section id="ssma" class="tab" hidden><p class="wip">En construcción: falta definir los formatos de seguridad y medio ambiente.</p></section>
 
+<dialog class="pop" id="pop" aria-labelledby="popT"><div class="pop-h"><h2 id="popT"></h2><button class="zoom" id="popX" aria-label="Cerrar">✕ Cerrar</button></div><p class="pop-d" id="popD"></p><div class="ch" id="popC"></div></dialog>
 <footer id="pie"></footer>
 </main>
 
@@ -121,7 +125,7 @@ const dmy=f=>f.split('-').reverse().join('/');
 const dias=n=>n+(n===1?' día':' días');
 const T=v=>v==null||isNaN(v)?'—':fmt(v),P=v=>v==null||isNaN(v)?'—':fmt(v)+' %';
 function xy(el,o){
-  el.replaceChildren();
+  el._o=o;el.replaceChildren();
   const S1=o.series.filter(s=>!s.y2),S2=o.series.filter(s=>s.y2);
   const vals=ss=>ss.flatMap(s=>s.vals).filter(v=>v!=null&&isFinite(v));
   const all=vals(S1).concat((o.refs||[]).map(r=>r.v).filter(v=>v!=null)).concat(o.band?[...o.band.lo,...o.band.hi].filter(v=>v!=null):[]);
@@ -182,11 +186,18 @@ const H=[2,4,8,10,12,14,16,18,20,22,24];
 const serieH=(f,p,g)=>H.map(h=>(par.find(x=>x.fecha===f&&x.parametro===p&&x.hora===h)||{})[g]??null);
 const semanaDe=f=>{const d=new Date(f+'T00:00:00Z'),ini=new Date(d);ini.setUTCDate(d.getUTCDate()-((d.getUTCDay()+1)%7));// semana sábado-viernes, como el reporte semanal
   const fin=new Date(ini);fin.setUTCDate(ini.getUTCDate()+6);return[ini.toISOString().slice(0,10),fin.toISOString().slice(0,10)]};
+// Semana operativa: sábado a viernes; la semana 1 empieza el primer sábado del año.
+// shortcut: regla deducida de los reportes semanales 2026 (S2 = 10/01–16/01); confirmar con el procedimiento del COES.
+const semanaCoes=f=>{const [ini,fin]=semanaDe(f),cerr=sem.find(x=>x.rango===`${dmy(ini)} al ${dmy(fin)}`);
+  const sab1=y=>{const d=new Date(Date.UTC(y,0,1));d.setUTCDate(1+(6-d.getUTCDay()+7)%7);return d};
+  let y=+ini.slice(0,4)+1;if(new Date(ini+'T00:00:00Z')<sab1(y))y--;
+  return{n:cerr?cerr.semana:Math.floor((new Date(ini+'T00:00:00Z')-sab1(y))/864e5/7)+1,ini,fin}};
 let minsDia=[];
 const resumen=()=>{
   const f=$('selDia').value;if(!f)return;const mesK=f.slice(0,7),R=reg.find(x=>x.fecha===f)||{},D=dia.find(x=>x.fecha===f)||{};
   $('frase').textContent=`Resumen operacional del ${dmy(f)}: ${T(R.total_mwh??D.total_mwh)} MWh generados, factor de planta ${P(R.fp_dia_pct??D.fp_pct)}.`;
-  $('turnos').textContent=R.turno_noche?`Turno noche: ${R.turno_noche} · Turno día: ${R.turno_dia}`:'';
+  const sw=semanaCoes(f);
+  $('turnos').textContent=`Semana operativa ${sw.n} (${dmy(sw.ini).slice(0,5)} al ${dmy(sw.fin).slice(0,5)})`+(R.turno_noche?` · Turno noche: ${R.turno_noche} · Turno día: ${R.turno_dia}`:'');
   // 1. Generación diaria
   const tb=$('tbGen');tb.replaceChildren();
   [['Máximo del día [MW]',R.max_g1_mw??D.md_g1_mw,R.max_g2_mw??D.md_g2_mw,R.max_total_mw??D.md_total_mw,T],
@@ -268,6 +279,37 @@ const fParam=()=>{const o=[...$('selParF').options].find(o=>parOk.some(x=>x.fech
 fParam();$('selPar').onchange=()=>{if(!parOk.some(x=>x.fecha===$('selParF').value&&x.parametro===$('selPar').value))fParam();pr()};$('selParF').onchange=pr;on('mantenimiento',pr);
 
 $('pie').textContent=`Datos actualizados: ${meta.generado?new Date(meta.generado).toLocaleString('es-PE',{timeZone:'America/Lima'}):'—'} · ${meta.archivos||0} archivos procesados`+(meta.avisos&&meta.avisos.length?' · Avisos: '+meta.avisos.join(' | '):'');
+
+// ---------------- Ampliar gráficos: cada tarjeta con gráfico tiene un botón que lo abre en grande con su explicación
+const DESC={
+ rPot:'Potencia promedio de cada unidad en intervalos de 30 minutos, calculada con las lecturas por segundo del medidor. Sirve para ver cómo siguió cada unidad la carga a lo largo del día y detectar caídas o reducciones de potencia.',
+ rHz:'Frecuencia del sistema medida en cada unidad, promedio por minuto. El valor nominal es 60 Hz; las desviaciones muestran perturbaciones del SEIN a las que las unidades responden con regulación primaria.',
+ rEne:'Energía generada por día en cada unidad (barras) y el total de la central (línea roja), desde el inicio del mes hasta el día elegido. Permite comparar el aporte de G1 y G2 y ubicar días de menor producción.',
+ rProy:'Energía real generada cada día frente a la proyectada. La proyectada diaria es la proyección del mes repartida entre sus días. Si la línea real queda por debajo, ese día se generó menos de lo previsto.',
+ rSem:'Energía total generada en cada semana operativa (sábado a viernes) del año, según el reporte semanal. Muestra la tendencia anual y las semanas con paradas o menor caudal.',
+ rMes:'Energía generada en cada mes del año frente a la proyectada y a la del año anterior. El mes en curso aparece incompleto porque solo suma los días transcurridos.',
+ rCau:'Caudal promedio de cada día del mes: el que llega a la bocatoma, el que se turbina para generar y el vertido (caudal ecológico que se devuelve al río).',
+ rYura:'Volumen almacenado en la represa Yuracmayo por semana del año. La línea gruesa es el año actual, las finas son años anteriores, la franja gris es el rango habitual (percentiles 10 a 90) y la línea punteada es la mediana (P50).',
+ rCoj1:'Temperaturas de los cojinetes de empuje y guía del Grupo 1 (eje izquierdo, °C) y vibraciones (eje derecho, mm/s, líneas punteadas), en las lecturas del día. Las líneas rojas marcan los umbrales de alarma y disparo de temperatura.',
+ rCoj2:'Temperaturas de los cojinetes de empuje y guía del Grupo 2 (eje izquierdo, °C) y vibraciones (eje derecho, mm/s, líneas punteadas), en las lecturas del día. Las líneas rojas marcan los umbrales de alarma y disparo de temperatura.',
+ rDev1:'Temperatura de las tres fases (R, S y T) del devanado del generador del Grupo 1 durante el día, frente a los umbrales de alarma y disparo. Fases parejas indican carga equilibrada.',
+ rDev2:'Temperatura de las tres fases (R, S y T) del devanado del generador del Grupo 2 durante el día, frente a los umbrales de alarma y disparo. Fases parejas indican carga equilibrada.',
+ rT1:'Temperatura del devanado y del aceite del transformador de potencia T1 en las lecturas del día, con sus umbrales de alarma.',
+ rT2:'Temperatura del devanado y del aceite del transformador de potencia T2 en las lecturas del día, con sus umbrales de alarma.',
+ chCmg:'Promedio diario del costo marginal de la barra Santa Rosa: promedio de las reprogramaciones del día publicadas por el COES. Es el precio de referencia de la energía en el mercado de corto plazo.',
+ chRep:'Costo marginal promedio de cada reprogramación (A, B, C…) del día elegido. Cada reprogramación cubre las horas que quedan del día, por eso las últimas tienen menos intervalos.',
+ chRimac:'Caudal promedio del río Rímac en cada semana operativa, según el reporte semanal.',
+ chYura:'Volumen útil de la represa Yuracmayo al cierre de cada semana operativa del año.',
+ chCau:'Caudales diarios: bocatoma y turbinado de la central, y caudal del río medido por Senamhi en San Mateo.',
+ chPar:'Valores del parámetro elegido para G1 y G2 en las lecturas del día seleccionado.'};
+const pop=$('pop');
+document.querySelectorAll('.card .ch').forEach(ch=>{const h=ch.closest('.card').querySelector('h3');if(!h)return;
+  const b=document.createElement('button');b.className='zoom';b.type='button';b.textContent='⤢ Ampliar';b.setAttribute('aria-label','Ampliar gráfico: '+h.textContent);
+  b.onclick=()=>{if(!ch._o)return;$('popT').textContent=h.childNodes[0].textContent;$('popD').textContent=DESC[ch.id]||'';pop.showModal();
+    xy($('popC'),{...ch._o,h:Math.max(300,Math.min(innerHeight*.62,620)),tw:(ch._o.tw||52)*.8})};
+  h.append(b)});
+$('popX').onclick=()=>pop.close();pop.addEventListener('click',e=>{if(e.target===pop)pop.close()});
+window.addEventListener('resize',()=>{if(pop.open&&$('popC')._o)xy($('popC'),$('popC')._o)});
 showTab();
 })();
 </script>
