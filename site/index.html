@@ -143,6 +143,13 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 </div>
 <div class="card" style="margin-top:12px"><h3>Producción acumulada del mes: real vs proyectada (MWh)</h3><div class="ch" id="rAcum"></div></div>
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real, proyectada y año anterior (GWh)</h3><div class="ch" id="rMes"></div></div>
+<div class="card" style="margin-top:12px"><h3 id="rAnualT">Producción acumulada del año (GWh)</h3>
+<div class="kpis k6" style="margin:6px 0 10px">
+<div class="card"><div class="l">Generada en el año</div><div class="k" id="aGen">—</div><div class="dl" id="aGenD"></div></div>
+<div class="card"><div class="l">Proyectada a la fecha</div><div class="k" id="aProy">—</div></div>
+<div class="card"><div class="l">Generada / proyectada a la fecha</div><div class="k" id="aGP">—</div></div>
+<div class="card"><div class="l">Proyección del año completo</div><div class="k" id="aTot">—</div></div>
+</div><div class="grid"><div><div class="sub" style="margin:0 0 4px">Acumulado al cierre de cada mes</div><div class="ch" id="rAnual"></div></div><div><div class="sub" style="margin:0 0 4px">Diferencia acumulada de lo generado frente a lo proyectado (GWh)</div><div class="ch" id="rAnualD"></div></div></div></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="thMes"></thead><tbody id="tbMes"></tbody></table></div></div>
 <h2 class="blk">3. Hidrología</h2>
 <div class="card"><h3>Caudales diarios del mes (m³/s)</h3><div class="ch" id="rCau"></div></div>
@@ -414,6 +421,22 @@ const rMensual=()=>{
   let aR=0,aP=0;const acR=dm.map(f=>{const x=v(f,'total_mwh');if(x==null)return null;aR+=x;return aR}),acP=dm.map(f=>{const x=DD(f).proy_mwh;if(x==null)return null;aP+=x;return aP});
   xy($('rAcum'),{kind:'line',labels:dm.map(f=>+f.slice(8)),series:[{name:'Proyectada acumulada',vals:acP,dash:'5 3',nodots:true},{name:'Real acumulada',vals:acR}],unit:'MWh',zero:true,tw:24,l:56,aria:'Producción acumulada del mes'});
   const ms=mes.filter(x=>x.mes!=='TOTAL'),tot=mes.find(x=>x.mes==='TOTAL')||{},sum=k=>d3.sum(ms,x=>x[k]||0);
+  // Acumulado anual: real de los días registrados; proyectada y año anterior de la tabla mensual del registro diario (solo del año en curso)
+  const yDias=dia.filter(x=>x.fecha.startsWith(y+'-')&&ok(x.fecha)&&x.total_mwh!=null),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
+  const MM=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC'],ult=yDias.length?+yDias[yDias.length-1].fecha.slice(5,7):0;
+  const cum=a=>{let t=0;return a.map(v=>v==null?null:(t+=v))};
+  const realM=MM.map((_,i)=>i<ult?d3.sum(yDias.filter(x=>+x.fecha.slice(5,7)===i+1),x=>x.total_mwh)/1000:null);
+  const mesV=k=>MM.map(m=>{const r=ms.find(x=>x.mes===m);return anioMes&&r?r[k]:null});
+  const genA=d3.sum(yDias,x=>x.total_mwh)/1000,proyA=d3.sum(yDias,x=>x.proy_mwh||0)/1000;
+  $('rAnualT').textContent=`Producción acumulada del año ${y} (GWh)`;
+  $('aGen').textContent=fmt(genA);$('aGenD').textContent=yDias.length?`al ${dmy(yDias[yDias.length-1].fecha)}`:'';
+  $('aProy').textContent=proyA?fmt(proyA):'—';$('aGP').textContent=P(proyA?genA/proyA*100:null);
+  $('aTot').textContent=anioMes?fmt(d3.sum(mesV('proy_gwh'),v=>v||0)):'—';
+  // diferencia vs proyectada: en el mes en curso se compara solo contra lo proyectado de los días registrados
+  const proyHasta=MM.map((_,i)=>i<ult-1?mesV('proy_gwh')[i]:i===ult-1?d3.sum(yDias.filter(x=>+x.fecha.slice(5,7)===i+1),x=>x.proy_mwh||0)/1000:null);
+  const dif=cum(realM).map((v,i)=>v==null||!anioMes?null:v-cum(proyHasta)[i]);
+  xy($('rAnualD'),{kind:'bar',labels:MM,series:[{name:'Real − proyectada',vals:dif,color:'var(--acc)'}],unit:'GWh',l:48,aria:'Diferencia acumulada frente a lo proyectado'});
+  xy($('rAnual'),{kind:'line',labels:MM,series:[{name:'Proyectada',vals:cum(mesV('proy_gwh')),dash:'5 3'},{name:'Año anterior',vals:cum(mesV('anterior_gwh')),dash:'2 3'},{name:'Real',vals:cum(realM)}],unit:'GWh',zero:true,l:48,aria:'Producción acumulada del año'});
   xy($('rMes'),{kind:'bar',labels:ms.map(x=>x.mes),series:[{name:'Real',vals:ms.map(x=>x.real_gwh)},{name:'Proyectada',vals:ms.map(x=>x.proy_gwh)},{name:'Año anterior',vals:ms.map(x=>x.anterior_gwh)}],unit:'GWh',aria:'Energía mensual'});
   $('thMes').replaceChildren();const thr=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>{const th=document.createElement('th');th.textContent=t;thr.append(th)});$('thMes').append(thr);
   const tm=$('tbMes');tm.replaceChildren();
@@ -539,6 +562,8 @@ const DESC={
  rSem:'Energía total generada en cada semana operativa (sábado a viernes) del año, según el reporte semanal. Muestra la tendencia anual y las semanas con paradas o menor caudal.',
  rMes:'Energía generada en cada mes del año frente a la proyectada y a la del año anterior. El mes en curso aparece incompleto porque solo suma los días transcurridos.',
  wDia:'Energía generada por cada unidad en los 7 días de la semana operativa (sábado a viernes), con el total de la central (línea roja) y la proyectada diaria (línea punteada) como referencia.',
+ rAnualD:'Cuánta energía va por encima (positivo) o por debajo (negativo) de lo proyectado, sumando desde enero. En el mes en curso se compara solo contra lo proyectado para los días ya registrados.',
+ rAnual:'Energía acumulada desde el 1 de enero, al cierre de cada mes. El mes en curso suma solo los días ya registrados. La proyectada y el año anterior vienen de la tabla de producción mensual del registro diario.',
  rAcum:'Energía acumulada desde el día 1 del mes: la línea punteada es lo proyectado para todo el mes y la continua lo realmente generado. Si la real va por debajo, la central está detrás de la meta del mes.',
  rCau:'Caudal promedio de cada día del mes: el que llega a la bocatoma, el que se turbina para generar y el vertido (caudal ecológico que se devuelve al río).',
  rYura:'Volumen almacenado en la represa Yuracmayo por semana del año. La línea gruesa es el año actual, las finas son años anteriores, la franja gris es el rango habitual (percentiles 10 a 90) y la línea punteada es la mediana (P50).',
