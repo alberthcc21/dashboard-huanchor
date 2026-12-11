@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard C.H. Huanchor</title>
+<title>Centro de indicadores · Hidroeléctrica Huanchor</title>
+<link rel="icon" href="isotipo.png">
+<script>try{if(localStorage.getItem('tema')==='oscuro')document.documentElement.dataset.theme='oscuro'}catch(e){}</script>
 <script src="d3.min.js"></script>
 <style>
-:root{--bg:#f7f7f5;--panel:#fff;--fg:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--grid:#ecebe6;--c1:#1f6fb2;--c2:#e07b39;--c3:#3a9d5d;--c4:#8e5cc2;--c5:#c2a01f;--c6:#2aa3a3;--bad:#c0392b}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--panel:#252524;--fg:#ececea;--muted:#a3a29d;--line:#3a3a38;--grid:#2f2f2d;--c1:#5aa3e0;--c2:#f0995e;--c3:#62c086;--c4:#b48ae0;--c5:#e0c050;--c6:#4cc7c7;--bad:#ef6f61}}
+:root{--navy:#001a70;--naranja:#fe5716;--amarillo:#ffb210;--bg:#f6f1e7;--panel:#fff;--side:#fbf8f1;--fg:#1b2440;--muted:#706a5c;--line:#e6decd;--grid:#eee7d9;--acc:var(--navy);--c1:#001a70;--c2:#fe5716;--c3:#ffb210;--c4:#2a8c82;--c5:#d4a017;--c6:#7f8cb7;--bad:#c62828}
+[data-theme=oscuro]{--bg:#11151d;--panel:#1a202c;--side:#151a24;--fg:#ece8df;--muted:#a49f93;--line:#2c3446;--grid:#242b3a;--acc:#8ea6ff;--c1:#7f9bff;--c2:#ff7a45;--c3:#ffc23d;--c4:#4fc1b4;--c5:#e8c45a;--c6:#a7b2da;--bad:#ff6b6b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
 header h1{font-size:20px;margin:0}header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
@@ -30,17 +32,28 @@ h3{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.zo
 dialog.pop{width:min(1200px,96vw);max-height:94vh;border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--panel);color:var(--fg)}dialog.pop::backdrop{background:#0008}
 .pop-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.pop-h h2{margin:0;font-size:18px}.pop-d{color:var(--muted);font-size:13.5px;margin:6px 0 10px;max-width:900px}.pop .ch{min-height:0}
 footer{color:var(--muted);font-size:12px;margin-top:30px}svg text{fill:var(--muted);font-size:11px}
+header h1{display:flex;align-items:center;gap:14px}header h1 img{height:40px;display:block}header h1 span{font-size:20px;font-weight:700;color:var(--acc);line-height:1.15}
+[data-theme=oscuro] header h1 img{background:#f6f1e7;padding:6px 10px;border-radius:10px}
+.tema{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);cursor:pointer}.tema:hover{border-color:var(--acc)}
+header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.card{border-color:var(--line);border-radius:14px;box-shadow:0 4px 14px #3b2f1a0f}.blk{color:var(--acc);border-bottom:1px solid var(--line);text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+.kpis .card{background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 92%,var(--amarillo)))}.k{color:var(--acc);font-weight:600}
+@media (min-width:900px){header{position:fixed;top:0;left:0;bottom:0;width:230px;border-right:1px solid var(--line);border-bottom:0;padding:20px 14px;overflow:auto;display:flex;flex-direction:column}
+ header h1{flex-direction:column;align-items:flex-start}header h1 img{height:auto;width:190px}header h1 span{font-size:19px}
+ nav{flex-direction:column;overflow:visible;margin-top:18px}nav a{border:0;border-radius:8px;padding:9px 12px;font-size:14px}
+ .tema{margin-top:auto}main{margin-left:230px;max-width:none;padding:18px 28px 40px}}
+@media (max-width:899px){header{position:sticky}header h1{padding-right:52px}header h1 img{height:30px}header h1 span{font-size:15px}.tema{position:absolute;top:10px;right:14px;padding:6px 9px}.tema .lbl{display:none}}
 </style>
 </head>
 <body>
 <header>
-<h1>C.H. Huanchor</h1>
+<h1><img src="logo.png" alt="Hidroeléctrica Huanchor"><span>Centro de indicadores</span></h1>
 <nav aria-label="Secciones"><a href="#resumen">Resumen operacional</a><a href="#comercial">Comercial</a><a href="#hidrologia">Hidrología</a><a href="#mantenimiento">Mantenimiento</a><a href="#recursos">Recursos</a><a href="#ssma">Seguridad y medio ambiente</a></nav>
+<button class="tema" id="tema" type="button" aria-pressed="false">🌙 Modo oscuro</button>
 </header>
 <main>
 
 <section id="resumen" class="tab">
-<p id="frase" class="sub" style="margin:8px 0 4px">Cargando datos…</p>
 <div class="ctl" style="margin-top:6px">Día: <select id="selDia" aria-label="Día del reporte"></select><span id="turnos" class="sub" style="margin:0"></span></div>
 
 <h2 class="blk">1. Generación diaria</h2>
@@ -196,6 +209,8 @@ const showTab=()=>{const id=(location.hash||'#resumen').slice(1),t=document.getE
   document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t));
   tabActual=t;(draws[t]||[]).forEach(f=>f())};
 window.addEventListener('hashchange',showTab);
+const btnTema=$('tema'),pintarBtn=()=>{const o=document.documentElement.dataset.theme==='oscuro';btnTema.replaceChildren(o?'☀️':'🌙',Object.assign(document.createElement('span'),{className:'lbl',textContent:o?' Modo claro':' Modo oscuro'}));btnTema.setAttribute('aria-label',o?'Cambiar a modo claro':'Cambiar a modo oscuro');btnTema.setAttribute('aria-pressed',o)};
+btnTema.onclick=()=>{const o=document.documentElement.dataset.theme!=='oscuro';if(o)document.documentElement.dataset.theme='oscuro';else delete document.documentElement.dataset.theme;try{localStorage.setItem('tema',o?'oscuro':'claro')}catch(e){}pintarBtn()};pintarBtn();
 window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>(draws[tabActual]||[]).forEach(f=>f()),150)});
 const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
@@ -223,7 +238,6 @@ const semanaCoes=f=>{const [ini,fin]=semanaDe(f),cerr=sem.find(x=>x.rango===`${d
 let minsDia=[];
 const resumen=()=>{
   const f=$('selDia').value;if(!f)return;const mesK=f.slice(0,7),R=reg.find(x=>x.fecha===f)||{},D=dia.find(x=>x.fecha===f)||{};
-  $('frase').textContent=`Resumen operacional del ${dmy(f)}: ${T(R.total_mwh??D.total_mwh)} MWh generados, factor de planta ${P(R.fp_dia_pct??D.fp_pct)}.`;
   const sw=semanaCoes(f);
   $('turnos').textContent=`Semana operativa ${sw.n} (${dmy(sw.ini).slice(0,5)} al ${dmy(sw.fin).slice(0,5)})`+(R.turno_noche?` · Turno noche: ${R.turno_noche} · Turno día: ${R.turno_dia}`:'');
   // 1. Generación diaria
