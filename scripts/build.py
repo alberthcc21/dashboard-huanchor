@@ -530,6 +530,10 @@ def main():
     w('yuracmayo_diario.json', sorted(yd.values(), key=lambda x: x['fecha']))
 
     resumen_seg, idx = [], []
+    for p in files('potencia_minuto', '.json'):  # resúmenes guardados por scripts/resumir_segundo.py
+        x = json.load(open(p, encoding='utf-8'))
+        w(f"minuto/{x['resumen']['fecha']}.json", x['minutos'])
+        resumen_seg.append(x['resumen'])
     for p in files('potencia_segundo', '.csv'):
         res = safe(leer_csv_segundo, p)
         if res:
