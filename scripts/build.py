@@ -287,20 +287,30 @@ def leer_parametros(p):
 def leer_trafos(p):
     ws = load(p).worksheets[0]
     fecha = iso(ws['F1'].value)
+    # La fecha del nombre manda: en ~20 archivos de 2026 la celda F1 quedó con la del día anterior (formato copiado)
+    m = re.search(r'(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)', p.name)
+    if m:
+        a = int(m.group(3)) + (2000 if len(m.group(3)) == 2 else 0)
+        nombre = f'{a:04d}-{int(m.group(2)):02d}-{int(m.group(1)):02d}'
+        if fecha and fecha != nombre:
+            avisos.append(f'{p.name}: F1 dice {fecha}, se usa la fecha del nombre')
+        fecha = nombre
     horas = [ws.cell(6, c).value for c in range(6, 14)]
     if not fecha:
-        raise ValueError('sin fecha en F1')
+        raise ValueError('sin fecha en F1 ni en el nombre')
     out, equipo = [], None
-    for rr in range(7, ws.max_row + 1):
+    for rr in range(7, min(ws.max_row, 80) + 1):  # algunos archivos declaran 1 millón de filas vacías
         equipo = ws.cell(rr, 3).value or equipo
         lab = ws.cell(rr, 5).value
-        if not isinstance(lab, str):
-            continue
+        if not isinstance(lab, str) or not lab.strip():
+            lab = ws.cell(rr, 4).value  # formato hasta mayo 2026: el nombre de la medición va en la columna D
+            if not isinstance(lab, str) or lab.strip().upper() in ('PIROMETRO', 'HORA', ''):
+                continue
         for h, c in zip(horas, range(6, 14)):
             v = num(ws.cell(rr, c).value)
             if v is not None and h is not None:
                 hh = h.strftime('%H:%M') if isinstance(h, dt.time) else str(h)
-                out.append({'fecha': fecha, 'hora': hh, 'equipo': equipo or '-', 'medicion': re.sub(r'\s+', ' ', lab).strip(), 'valor': r(v, 2)})
+                out.append({'fecha': fecha, 'hora': hh, 'equipo': equipo or '-', 'medicion': re.sub(r'\s+', ' ', lab.replace(' - ', ' ')).strip(), 'valor': r(v, 2)})
     lim = {'alarma_aceite': num(ws['F3'].value), 'alarma_devanado': num(ws['F4'].value)}
     return out, lim
 
@@ -500,6 +510,11 @@ def main():
     w('parametros.json', sorted(par.values(), key=lambda x: (x['fecha'], x['parametro'], x['hora'])))
 
     tr, tlim = {}, {}
+    for p in files('trafos_dia', '.json'):  # guardados por scripts/resumir_segundo.py
+        x = json.load(open(p, encoding='utf-8'))
+        for y in x['filas']:
+            tr[(y['fecha'], y['hora'], y['equipo'], y['medicion'])] = y
+        tlim = x['limites'] or tlim
     for p in files('temperatura_trafos', '.xlsx'):
         res = safe(leer_trafos, p)
         if res:
