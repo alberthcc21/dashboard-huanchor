@@ -47,12 +47,14 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 .kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px;align-self:center;text-align:center}
 .subnav{display:inline-flex;gap:4px;padding:4px;margin:6px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.subnav button{font:inherit;font-size:14px;padding:6px 18px;border:0;border-radius:7px;background:transparent;color:var(--fg);cursor:pointer}.subnav button[aria-selected=true]{background:var(--acc);color:var(--bg);font-weight:600}
 .dl{font-size:12px;margin-top:2px;color:var(--muted)}.dl .up{color:#2e7d32}.dl .down{color:var(--bad)}[data-theme=oscuro] .dl .up{color:#66bb6a}
+:root{--ok-rpf:#2e9e6a;--warn-rpf:#f0a020}[data-theme=oscuro]{--ok-rpf:#3fbf85;--warn-rpf:#ffb84d}
+.mapa{border-collapse:separate;border-spacing:2px;font-size:11px}.mapa td,.mapa th{padding:0;border:0;text-align:center;min-width:22px;height:24px}.mapa th{font-weight:500;color:var(--muted);background:transparent;position:static}.mapa th.r{text-align:right;padding-right:6px;white-space:nowrap}.mapa td{border-radius:4px;color:#fff;font-weight:600;cursor:default}.mapa td.v{background:var(--grid)}.yo td{font-weight:700;color:var(--acc)}
 </style>
 </head>
 <body>
 <header>
 <h1><img src="logo.png" alt="Hidroeléctrica Huanchor"><span>Centro de indicadores</span></h1>
-<nav aria-label="Secciones"><a href="#resumen">Resumen operacional</a><a href="#comercial">Comercial</a><a href="#hidrologia">Hidrología</a><a href="#mantenimiento">Mantenimiento</a><a href="#recursos">Recursos</a><a href="#ssma">Seguridad y medio ambiente</a></nav>
+<nav aria-label="Secciones"><a href="#resumen">Resumen operacional</a><a href="#comercial">Comercial</a><a href="#pr21">RPF (PR-21)</a><a href="#hidrologia">Hidrología</a><a href="#mantenimiento">Mantenimiento</a><a href="#recursos">Recursos</a><a href="#ssma">Seguridad y medio ambiente</a></nav>
 <button class="tema" id="tema" type="button" aria-pressed="false">🌙 Modo oscuro</button>
 </header>
 <main>
@@ -148,11 +150,63 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 </section>
 
 <section id="comercial" class="tab" hidden>
+<h2 class="blk">Servicio de regulación primaria de frecuencia (RPF): incentivos y cargos</h2>
+<div class="ctl">Mes: <select id="selRpfC" aria-label="Mes de liquidación RPF (Comercial)"></select><span class="sub" style="margin:0">Liquidación del COES · el detalle de cumplimiento está en la sección RPF (PR-21)</span></div>
+<div class="kpis k6">
+<div class="card"><div class="l">Incentivo al cumplimiento (S/)</div><div class="k" id="cInc">—</div></div>
+<div class="card"><div class="l">Cargo por incumplimiento (S/)</div><div class="k" id="cCar">—</div></div>
+<div class="card"><div class="l">Saldo neto del mes (S/)</div><div class="k" id="cNet">—</div><div class="dl" id="cNetd"></div></div>
+<div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="cPos">—</div></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Incentivo y cargo por día (S/)</h3><div class="ch" id="rpfDia"></div></div>
+<div class="card"><h3>Saldo neto por mes y unidad (S/)</h3><div class="ch" id="rpfMes"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Saldo neto por empresa en el mes (S/)</h3><div class="tw"><table><thead><tr><th>#</th><th style="text-align:left">Empresa</th><th>Saldo neto (S/)</th></tr></thead><tbody id="tbRpfE"></tbody></table></div></div>
+
+
 <h2 class="blk">Costos marginales COES, barra Santa Rosa</h2>
 <div class="grid">
 <div class="card"><h3>Costo marginal promedio diario (US$/MWh)</h3><div class="ch" id="chCmg"></div></div>
 <div class="card"><h3>Promedio por reprogramación</h3><div class="ctl">Día: <select id="selCmg" aria-label="Día"></select></div><div class="ch" id="chRep"></div></div>
 </div>
+</section>
+
+<section id="pr21" class="tab" hidden>
+<h2 class="blk">1. Evaluación semanal del COES</h2>
+<div class="ctl">Semana: <select id="selRpfS" aria-label="Semana de evaluación RPF"></select><span id="rpfSInfo" class="sub" style="margin:0"></span></div>
+<div class="kpis k6">
+<div class="card"><div class="l">Incumplimiento acumulado G1</div><div class="k" id="sI1">—</div><div class="dl" id="sI1d"></div></div>
+<div class="card"><div class="l">Incumplimiento acumulado G2</div><div class="k" id="sI2">—</div><div class="dl" id="sI2d"></div></div>
+<div class="card"><div class="l">Inconsistencias en la semana G1 / G2</div><div class="k" id="sInc">—</div></div>
+<div class="card"><div class="l">Inconsistencias últimos 31 días G1 / G2</div><div class="k" id="sInc31">—</div><div class="dl">Conteo móvil que publica el COES</div></div>
+<div class="card"><div class="l">Consistencia máxima de la semana (mHz)</div><div class="k" id="sCons">—</div><div class="dl">Límite: 20 mHz</div></div>
+<div class="card"><div class="l">R² promedio G1 / G2</div><div class="k" id="sR2">—</div><div class="dl">Ajuste del modelo del regulador</div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Incumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Sin incumplimiento (0)</span><span><i style="background:var(--warn-rpf)"></i>Incumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplimiento total (1)</span><span><i style="background:var(--grid)"></i>Sin periodo evaluable</span></div><div class="tw" id="rpfSMapa"></div></div>
+
+<h2 class="blk">2. Parámetros del regulador de velocidad estimados por el COES</h2>
+<div class="ctl">Desde: <select id="selRegD" aria-label="Periodo"><option value="30">Últimos 30 días</option><option value="0">Todo</option></select><span class="sub" style="margin:0">Promedio diario de los periodos base, media y punta</span></div>
+<div class="grid2">
+<div class="card"><h3>Estatismo (%)</h3><div class="ch" id="mEst"></div></div>
+<div class="card"><h3>Banda muerta (mHz)</h3><div class="ch" id="mBm"></div></div>
+<div class="card"><h3>Constante de tiempo (s)</h3><div class="ch" id="mTc"></div></div>
+<div class="card"><h3>Coeficiente de determinación R²</h3><div class="ch" id="mR2"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Consistencia de los datos enviados al COES (mHz)</h3><div class="ch" id="mCons"></div></div>
+
+<h2 class="blk">3. Liquidación mensual</h2>
+<div class="ctl">Mes: <select id="selRpf" aria-label="Mes de liquidación RPF"></select><span id="rpfInfo" class="sub" style="margin:0"></span></div>
+<div class="kpis k6">
+<div class="card"><div class="l">Cumplimiento promedio G1</div><div class="k" id="pC1">—</div><div class="dl" id="pC1d"></div></div>
+<div class="card"><div class="l">Cumplimiento promedio G2</div><div class="k" id="pC2">—</div><div class="dl" id="pC2d"></div></div>
+<div class="card"><div class="l">Incentivo al cumplimiento (S/)</div><div class="k" id="pInc">—</div></div>
+<div class="card"><div class="l">Cargo por incumplimiento (S/)</div><div class="k" id="pCar">—</div></div>
+<div class="card"><div class="l">Saldo neto del mes (S/)</div><div class="k" id="pNet">—</div></div>
+<div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="pPos">—</div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="rpfMapa"></div></div>
+
 </section>
 
 <section id="hidrologia" class="tab" hidden>
@@ -249,7 +303,7 @@ window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTim
 const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
 (async()=>{
-const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo'].map(n=>get(n+'.json')));
+const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura,rpf,rpfE,rpfS]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo','rpf','rpf_empresas','rpf_semanal'].map(n=>get(n+'.json')));
 const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
 
 // El reporte es del día anterior: se ocultan los datos del día en curso (hora de Lima), que aún están incompletos
@@ -373,6 +427,72 @@ const cargarDia=async()=>{const f=$('selDia').value;
 $('selDia').onchange=cargarDia;$('selSem').onchange=pintar;$('selMes').onchange=pintar;on('resumen',pintar);
 await cargarDia();
 
+
+
+// ---------------- RPF evaluación semanal (COES, Post Operación > Reserva Rotante RPF)
+const semRpf=[...new Set(rpfS.map(x=>x.semana))].sort((a,b)=>b-a);
+opts($('selRpfS'),semRpf,n=>{const f=rpfS.filter(x=>x.semana===n).map(x=>x.fecha).sort();return `S${n} · ${dmy(f[0]).slice(0,5)} al ${dmy(f[f.length-1]).slice(0,5)}`});
+const pOrd={Base:1,Media:2,Punta:3};
+const rpfSDraw=()=>{const n=+$('selRpfS').value;if(!n)return;const d=rpfS.filter(x=>x.semana===n),dias=[...new Set(d.map(x=>x.fecha))].sort();
+  $('rpfSInfo').textContent=`${dias.length} días evaluados`+(dias.length<7?' (la semana se reparte entre carpetas de dos meses)':'');
+  ['G1','G2'].forEach((u,i)=>{const x=d.filter(y=>y.unidad===u);$('sI'+(i+1)).textContent=fmt(d3.sum(x,y=>y.incumplimiento||0));$('sI'+(i+1)+'d').textContent=`${x.filter(y=>y.incumplimiento>0).length} periodos con incumplimiento`});
+  const U=(u,k,f)=>f(d.filter(y=>y.unidad===u),k);
+  $('sInc').textContent=['G1','G2'].map(u=>d3.sum(d.filter(y=>y.unidad===u&&y.periodo==='Base'),y=>y.inconsistencia||0)).join(' / ');
+  $('sInc31').textContent=['G1','G2'].map(u=>{const x=d.filter(y=>y.unidad===u).sort((a,b)=>a.fecha<b.fecha?-1:1);return x.length?x[x.length-1].inconsist_31d:'—'}).join(' / ');
+  $('sCons').textContent=fmt(d3.max(d,y=>y.consistencia_mhz));
+  $('sR2').textContent=['G1','G2'].map(u=>fmt(d3.mean(d.filter(y=>y.unidad===u),y=>y.r2))).join(' / ');
+  const tb=document.createElement('table');tb.className='mapa';const hr=document.createElement('tr');hr.append(document.createElement('th'));
+  dias.forEach(f=>{const th=document.createElement('th');th.textContent=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(f+'T00:00:00Z').getUTCDay()]+' '+f.slice(8);hr.append(th)});tb.append(hr);
+  ['G1','G2'].forEach(u=>['Base','Media','Punta'].forEach(pp=>{const r=document.createElement('tr'),th=document.createElement('th');th.className='r';th.textContent=`${u} · ${pp}`;r.append(th);
+    dias.forEach(f=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{},td=document.createElement('td'),c=x.incumplimiento;td.style.minWidth='64px';
+      if(x.observacion){td.className='v';td.style.color='var(--muted)';td.textContent='s/p'}else{td.style.background=!c?'var(--ok-rpf)':c<1?'var(--warn-rpf)':'var(--bad)';if(c)td.textContent=fmt(c)}
+      td.title=`${dmy(f)} · ${u} · ${pp}\nIncumplimiento: ${c==null?'—':fmt(c)}\nR²: ${x.r2==null?'—':fmt(x.r2)} · RPNS: ${x.rpns==null?'—':fmt(x.rpns)} %\nEstatismo: ${x.estatismo??'—'} % · Banda muerta: ${x.banda_muerta??'—'} mHz\nConsistencia: ${x.consistencia_mhz??'—'} mHz`+(x.observacion?'\n'+x.observacion:'');r.append(td)});tb.append(r)}));
+  $('rpfSMapa').replaceChildren(tb)};
+$('selRpfS').onchange=rpfSDraw;on('pr21',rpfSDraw);
+const regDraw=()=>{const n=+$('selRegD').value,fs=[...new Set(rpfS.map(x=>x.fecha))].sort(),F=n?fs.slice(-n):fs;
+  const m=(f,u,k)=>{const v=rpfS.filter(x=>x.fecha===f&&x.unidad===u&&x[k]!=null);return v.length?d3.mean(v,x=>x[k]):null};
+  const lab=F.map(f=>dmy(f).slice(0,5));
+  [['mEst','estatismo','%'],['mBm','banda_muerta','mHz'],['mTc','constante_tiempo','s'],['mR2','r2','']].forEach(([id,k,u])=>xy($(id),{kind:'line',labels:lab,series:['G1','G2'].map(g=>({name:g,vals:F.map(f=>m(f,g,k))})),unit:u,tw:44,aria:k}));
+  xy($('mCons'),{kind:'line',labels:lab,zero:true,series:['G1','G2'].map(g=>({name:g,vals:F.map(f=>m(f,g,'consistencia_mhz'))})),unit:'mHz',tw:44,refs:[{v:20,t:'Límite de inconsistencia (20 mHz)'}],aria:'Consistencia'})};
+$('selRegD').onchange=regDraw;on('pr21',regDraw);
+// ---------------- Comercial: RPF (PR-21), liquidación mensual del COES
+const PER={1:'Base',2:'Media',3:'Punta'};// P1/P2/P3 de la liquidación = Base/Media/Punta de la evaluación semanal (verificado con el 14/11/2026)
+const mesesRpf=[...new Set(rpf.map(x=>x.fecha.slice(0,7)))].sort().reverse();
+opts($('selRpf'),mesesRpf,k=>MESES[+k.slice(5,7)-1]+' '+k.slice(0,4));
+const sumK=(xs,k)=>d3.sum(xs,x=>x[k]||0),S0=v=>v==null?'—':d3.format(',.2f')(v);
+const rpfDraw=()=>{const mk=$('selRpf').value;if(!mk){$('rpfInfo').textContent='Sin liquidaciones de RPF cargadas.';return}
+  const d=rpf.filter(x=>x.fecha.startsWith(mk)),ant=rpf.filter(x=>x.fecha.startsWith(mesesRpf[mesesRpf.indexOf(mk)+1]||'-'));
+  const prom=(xs,u)=>{const c=xs.filter(x=>x.unidad===u&&x.cumplimiento!=null);return c.length?d3.mean(c,x=>x.cumplimiento)*100:null};
+  const inc=(xs,u)=>xs.filter(x=>x.unidad===u&&x.cumplimiento!=null&&x.cumplimiento<1).length;
+  $('rpfInfo').textContent=`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días · periodos base, media y punta`;
+  ['G1','G2'].forEach((u,i)=>{const n=i+1;$('pC'+n).textContent=P(prom(d,u));const el=$('pC'+n+'d');el.textContent=`${inc(d,u)} periodos con incumplimiento`;
+    if(ant.length){const a=prom(ant,u),b=prom(d,u);if(a!=null&&b!=null){const sp=document.createElement('span');sp.className=b>=a?'up':'down';sp.textContent=` · ${b>=a?'▲':'▼'} ${fmt1(Math.abs(b-a))} pts`;el.append(sp)}}});
+  $('pInc').textContent=S0(sumK(d,'incentivo'));$('pCar').textContent=S0(sumK(d,'cargo'));$('pNet').textContent=S0(sumK(d,'transferido'));
+  const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
+  $('pPos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
+  // mapa de cumplimiento: filas unidad-periodo, columnas días
+  const dias=[...new Set(d.map(x=>x.fecha))].sort(),tb=document.createElement('table');tb.className='mapa';
+  const hr=document.createElement('tr');hr.append(document.createElement('th'));dias.forEach(f=>{const th=document.createElement('th');th.textContent=+f.slice(8);hr.append(th)});tb.append(hr);
+  ['G1','G2'].forEach(u=>[1,2,3].forEach(pp=>{const r=document.createElement('tr'),th=document.createElement('th');th.className='r';th.textContent=`${u} · ${PER[pp]}`;r.append(th);
+    dias.forEach(f=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{},td=document.createElement('td'),c=x.cumplimiento;
+      if(c==null)td.className='v';else{td.style.background=c>=1?'var(--ok-rpf)':c>0?'var(--warn-rpf)':'var(--bad)';if(c<1)td.textContent=fmt(c).replace('0.','.')}
+      td.title=`${dmy(f)} · ${u} · ${PER[pp]}\nCumplimiento: ${c==null?'sin evaluación':fmt(c)}\nIncentivo: S/ ${S0(x.incentivo)} · Cargo: S/ ${S0(x.cargo)}`;r.append(td)});tb.append(r)}));
+  $('rpfMapa').replaceChildren(tb);
+};
+
+const rpfCDraw=()=>{const mk=$('selRpfC').value;if(!mk)return;
+  const d=rpf.filter(x=>x.fecha.startsWith(mk)),dias=[...new Set(d.map(x=>x.fecha))].sort();
+  const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
+  $('cInc').textContent=S0(sumK(d,'incentivo'));$('cCar').textContent=S0(sumK(d,'cargo'));$('cNet').textContent=S0(sumK(d,'transferido'));
+  $('cNetd').textContent=`${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${dias.length} días`;
+  $('cPos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
+  xy($('rpfDia'),{kind:'bar',labels:dias.map(f=>+f.slice(8)),series:[{name:'Incentivo',vals:dias.map(f=>sumK(d.filter(x=>x.fecha===f),'incentivo')),color:'var(--ok-rpf)'},{name:'Cargo',vals:dias.map(f=>-sumK(d.filter(x=>x.fecha===f),'cargo')),color:'var(--bad)'},{name:'Neto',vals:dias.map(f=>sumK(d.filter(x=>x.fecha===f),'transferido')),line:true,color:'var(--acc)'}],unit:'S/',tw:24,aria:'Incentivo y cargo por día'});
+  const ms=[...mesesRpf].reverse();
+  xy($('rpfMes'),{kind:'bar',labels:ms.map(k=>MESES[+k.slice(5,7)-1].slice(0,3)+' '+k.slice(2,4)),series:['G1','G2'].map(u=>({name:u,vals:ms.map(k=>sumK(rpf.filter(x=>x.fecha.startsWith(k)&&x.unidad===u),'transferido'))})),unit:'S/',l:60,aria:'Saldo neto por mes'});
+  const te=$('tbRpfE');te.replaceChildren();E.forEach((x,i)=>{row(te,[i+1,x.empresa,S0(x.neto)],[0,'t']);if(i===pos)te.lastChild.className='yo'});
+};
+opts($('selRpfC'),mesesRpf,k=>`${MESES[+k.slice(5,7)-1]} ${k.slice(0,4)}`);$('selRpfC').onchange=rpfCDraw;on('comercial',rpfCDraw);
+$('selRpf').onchange=rpfDraw;on('pr21',rpfDraw);
 // ---------------- Comercial
 const cmgOk=cmg.filter(x=>ok(x.fecha));
 on('comercial',()=>xy($('chCmg'),{kind:'bar',labels:cmgOk.map(x=>dmy(x.fecha).slice(0,5)),series:[{name:'Promedio',vals:cmgOk.map(x=>x.usd_mwh)}],unit:'US$/MWh',aria:'Costo marginal diario'}));
@@ -415,6 +535,8 @@ const DESC={
  rDev2:'Temperatura de las tres fases (R, S y T) del devanado del generador del Grupo 2 durante el día, frente a los umbrales de alarma y disparo. Fases parejas indican carga equilibrada.',
  rT1:'Temperatura del devanado y del aceite del transformador de potencia T1 en las lecturas del día, con sus umbrales de alarma.',
  rT2:'Temperatura del devanado y del aceite del transformador de potencia T2 en las lecturas del día, con sus umbrales de alarma.',
+ rpfDia:'Incentivo al cumplimiento (barras verdes) y cargo por incumplimiento (barras rojas, hacia abajo) de las dos unidades por día, según la liquidación mensual de RPF del COES. La línea es el saldo neto del día.',
+ rpfMes:'Saldo neto de RPF (incentivo menos cargo) de cada unidad por mes liquidado. El COES publica la liquidación de RPF desde agosto de 2026.',
  chCmg:'Promedio diario del costo marginal de la barra Santa Rosa: promedio de las reprogramaciones del día publicadas por el COES. Es el precio de referencia de la energía en el mercado de corto plazo.',
  chRep:'Costo marginal promedio de cada reprogramación (A, B, C…) del día elegido. Cada reprogramación cubre las horas que quedan del día, por eso las últimas tienen menos intervalos.',
  chRimac:'Caudal promedio del río Rímac en cada semana operativa, según el reporte semanal.',

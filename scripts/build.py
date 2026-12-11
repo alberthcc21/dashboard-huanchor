@@ -438,6 +438,16 @@ def main():
         dias.setdefault(x['fecha'], []).append(x['prom_usd_mwh'])
     w('cmg.json', [{'fecha': f, 'usd_mwh': r(sum(v) / len(v)), 'reprogramaciones': len(v)} for f, v in sorted(dias.items())])
 
+    # RPF (PR-21): liquidación mensual del COES, bajada por scripts/coes_rpf.py
+    leer = lambda n: list(csv.DictReader(open(DATOS / 'rpf' / n, encoding='utf-8'))) if (DATOS / 'rpf' / n).exists() else []
+    fl = lambda v: float(v) if v not in (None, '') else None
+    w('rpf.json', [{'fecha': x['fecha'], 'unidad': x['unidad'], 'periodo': int(x['periodo']), 'cumplimiento': fl(x['cumplimiento']),
+                    'incentivo': fl(x['incentivo']), 'cargo': fl(x['cargo']), 'transferido': fl(x['transferido'])} for x in leer('rpf_huanchor.csv')])
+    # evaluación semanal RPF (Post Operación > Reserva Rotante RPF); vacío = '---' en el Excel del COES
+    num = ('semana', 'estatismo', 'banda_muerta', 'constante_tiempo', 'r2', 'rpns', 'incumplimiento', 'consistencia_mhz', 'inconsistencia', 'inconsist_31d')
+    w('rpf_semanal.json', [{**x, **{c: (fl(x[c]) if x[c] != '' else None) for c in num}, 'semana': int(x['semana'])} for x in leer('rpf_semanal.csv')])
+    w('rpf_empresas.json', [{'mes': x['mes'], 'empresa': x['empresa'], 'neto': fl(x['neto'])} for x in leer('rpf_empresas.csv')])
+
     w('meta.json', {'generado': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'avisos': avisos,
                     'archivos': len([p for p in DATOS.rglob('*') if p.is_file() and p.name != '.gitkeep'])})
     print(f'listo: {len(sem)} semanas, {len(diario)} días, {len(par)} lecturas de parámetros, '

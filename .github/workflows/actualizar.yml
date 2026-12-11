@@ -35,13 +35,17 @@ jobs:
         continue-on-error: true   # si el COES no responde, el dashboard se publica igual
         run: python scripts/coes_cmg.py 7
 
-      - name: Guardar costos marginales nuevos
+      - name: Bajar liquidación de RPF del COES
+        continue-on-error: true
+        run: python scripts/coes_rpf.py
+
+      - name: Guardar datos nuevos del COES
         run: |
-          if [ -n "$(git status --porcelain datos/costos_marginales)" ]; then
+          if [ -n "$(git status --porcelain datos/costos_marginales datos/rpf)" ]; then
             git config user.name "github-actions"
             git config user.email "github-actions@users.noreply.github.com"
-            git add datos/costos_marginales
-            git commit -m "Costos marginales COES $(date -u +%F)"
+            git add datos/costos_marginales datos/rpf
+            git commit -m "Datos COES $(date -u +%F)"
             git push
           fi
 
