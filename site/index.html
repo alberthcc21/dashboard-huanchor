@@ -70,7 +70,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="kpis k4"><div><div class="l">Factor de planta del día</div><div class="k" id="rFpD">—</div></div><div><div class="l">Generada / proyectada del día</div><div class="k" id="rGP">—</div></div><div><div class="l">Entregada en SE San Mateo (MWh)</div><div class="k" id="rSm">—</div></div><div><div class="l">Costo marginal promedio (US$/MWh)</div><div class="k" id="rCmg">—</div></div></div>
 </div></div>
 <div class="grid" style="margin-top:12px">
-<div class="card"><h3>Potencia cada 30 minutos (MW)</h3><div class="ch" id="rPot"></div></div>
+<div class="card"><h3 id="rPotT">Potencia cada 30 minutos (MW)</h3><div class="ch" id="rPot"></div></div>
 <div class="card"><h3>Frecuencia por minuto (Hz)</h3><div class="ch" id="rHz"></div></div>
 </div>
 
@@ -216,6 +216,11 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Volumen útil de Yuracmayo por semana (MMC)</h3><div class="ch" id="chYura"></div></div>
 <div class="card"><h3>Caudales diarios (m³/s)</h3><div class="ch" id="chCau"></div></div>
 </div>
+<h2 class="blk">Represa Yuracmayo: registro diario</h2>
+<div class="grid">
+<div class="card"><h3>Volumen acumulado por día (MMC)</h3><div class="ch" id="chYuraD"></div></div>
+<div class="card"><h3>Caudal de descarga promedio por día (m³/s)</h3><div class="ch" id="chYuraQ"></div></div>
+</div>
 </section>
 
 <section id="mantenimiento" class="tab" hidden>
@@ -303,7 +308,7 @@ window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTim
 const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
 (async()=>{
-const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura,rpf,rpfE,rpfS]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo','rpf','rpf_empresas','rpf_semanal'].map(n=>get(n+'.json')));
+const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura,rpf,rpfE,rpfS,yd]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo','rpf','rpf_empresas','rpf_semanal','yuracmayo_diario'].map(n=>get(n+'.json')));
 const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
 
 // El reporte es del día anterior: se ocultan los datos del día en curso (hora de Lima), que aún están incompletos
@@ -337,9 +342,12 @@ const rDiario=()=>{
    ['Energía diaria [MWh]',R.g1_mwh??D.g1_mwh,R.g2_mwh??D.g2_mwh,R.total_mwh??D.total_mwh,T],
    ['Energía en bornes acumulada [MWh]',R.acum_g1_mwh,R.acum_g2_mwh,R.acum_total_mwh,T],
    ['Disponibilidad diaria',R.disp_g1_pct,R.disp_g2_pct,null,P]].forEach(([n,a,b,c,F])=>row(tb,[n,F(a),F(b),c==null?'':F(c)],['h']));
-  $('rFpD').textContent=P(R.fp_dia_pct??D.fp_pct);$('rGP').textContent=P(R.gen_proy_dia_pct);$('rSm').textContent=T(D.sanmateo_mwh);
+  $('rFpD').textContent=P(R.fp_dia_pct??D.fp_pct);$('rGP').textContent=P(R.gen_proy_dia_pct??(D.total_mwh!=null&&D.proy_mwh?D.total_mwh/D.proy_mwh*100:null));$('rSm').textContent=T(D.sanmateo_mwh);
   $('rCmg').textContent=T(R.cmg_usd_mwh??(cmg.find(x=>x.fecha===f)||{}).usd_mwh);
-  const hh=[];for(let i=0;i<minsDia.length;i+=30){const b=minsDia.slice(i,i+30);hh.push({h:b[0].hora,g1:d3.mean(b,x=>x.g1_mw),g2:d3.mean(b,x=>x.g2_mw)})}
+  let hh=[];for(let i=0;i<minsDia.length;i+=30){const b=minsDia.slice(i,i+30);hh.push({h:b[0].hora,g1:d3.mean(b,x=>x.g1_mw),g2:d3.mean(b,x=>x.g2_mw)})}
+  // Sin el CSV por segundo de ese día, se usa la lectura horaria del Control de Parámetros
+  if(!hh.length)hh=par.filter(x=>x.fecha===f&&x.parametro==='Potencia Activa').sort((a,b)=>a.hora-b.hora).map(x=>({h:String(x.hora).padStart(2,'0')+':00',g1:x.g1,g2:x.g2}));
+  $('rPotT').textContent=minsDia.length?'Potencia cada 30 minutos (MW)':'Potencia según lecturas del Control de Parámetros (MW)';
   xy($('rPot'),{kind:'bar',labels:hh.map(x=>x.h),series:[{name:'Huanchor 1',vals:hh.map(x=>x.g1)},{name:'Huanchor 2',vals:hh.map(x=>x.g2)}],unit:'MW',tw:44,aria:'Potencia cada 30 minutos'});
   xy($('rHz'),{kind:'line',labels:minsDia.map(x=>x.hora),series:[{name:'G1',vals:minsDia.map(x=>x.g1_hz),nodots:true},{name:'G2',vals:minsDia.map(x=>x.g2_hz),nodots:true}],unit:'Hz',tw:60,l:52,aria:'Frecuencia por minuto'});
   const C0=cau.find(x=>x.fecha===f)||{};
@@ -502,6 +510,9 @@ $('selCmg').onchange=rp;on('comercial',rp);
 
 // ---------------- Hidrología
 on('hidrologia',()=>xy($('chRimac'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Rímac',vals:sem.map(s=>s.q_rimac_m3s)}],unit:'m³/s',tw:40,aria:'Caudal Rímac'}));
+on('hidrologia',()=>{const L=yd.map(x=>dmy(x.fecha).slice(0,5));
+  xy($('chYuraD'),{kind:'line',labels:L,series:[{name:'Volumen',vals:yd.map(x=>x.vol_mmc),nodots:true}],unit:'MMC',tw:40,aria:'Volumen diario de Yuracmayo'});
+  xy($('chYuraQ'),{kind:'line',labels:L,series:[{name:'Descarga',vals:yd.map(x=>x.q_descarga),nodots:true}],unit:'m³/s',tw:40,zero:true,aria:'Descarga diaria de Yuracmayo'})});
 on('hidrologia',()=>xy($('chYura'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Volumen útil',vals:sem.map(s=>s.yura_vol_util_mmc)}],unit:'MMC',tw:40,aria:'Volumen Yuracmayo'}));
 const cauOk=cau.filter(x=>ok(x.fecha));
 on('hidrologia',()=>xy($('chCau'),{kind:'line',labels:cauOk.map(x=>dmy(x.fecha).slice(0,5)),series:[{name:'Bocatoma',vals:cauOk.map(x=>x.q_bocatoma??null)},{name:'Turbinado',vals:cauOk.map(x=>x.q_turbinado??null)},{name:'Senamhi San Mateo',vals:cauOk.map(x=>x.q_senamhi??null)}],unit:'m³/s',aria:'Caudales diarios'}));

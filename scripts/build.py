@@ -46,7 +46,23 @@ def files(sub, *ext):
 
 
 def load(p):
-    return openpyxl.load_workbook(p, data_only=True, read_only=False)
+    try:
+        return openpyxl.load_workbook(p, data_only=True, read_only=False)
+    except ValueError:
+        # Algunos meses traen gráficos que openpyxl no acepta (CONTROL DE PARAMETROS ABRIL 2026).
+        # Los datos no dependen de los gráficos: se reintenta sin ellos.
+        import io, zipfile
+        src, buf = zipfile.ZipFile(p), io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as dst:
+            for it in src.infolist():
+                if not it.filename.startswith(('xl/drawings/', 'xl/charts/')):
+                    data = src.read(it)
+                    if it.filename.startswith('xl/worksheets/_rels/'):
+                        data = re.sub(rb'<Relationship [^>]*/drawing"[^>]*/>', b'', data)
+                    elif it.filename.startswith('xl/worksheets/sheet'):
+                        data = re.sub(rb'<drawing [^>]*/>', b'', data)
+                    dst.writestr(it, data)
+        return openpyxl.load_workbook(buf, data_only=True, read_only=False)
 
 
 def find(ws, pred, rows=None, cols=None):
@@ -115,11 +131,16 @@ def leer_registro_mensual(p):
     if not y or not mes:
         raise ValueError('no se reconoce mes/año en el nombre del archivo')
     out = []
+    # Días ya registrados: hasta el último con generación. Así una parada (de una unidad o total) se muestra con 0,
+    # pero los días futuros del mes en curso, que el formato trae en 0, no.
+    ult = max((num(ws.cell(rr, 2).value) or 0 for rr in range(7, 38)
+               if (num(ws.cell(rr, 5).value) or 0) + (num(ws.cell(rr, 6).value) or 0) > 0), default=0)
     for rr in range(7, 38):
         d = num(ws.cell(rr, 2).value)
         g1, g2 = num(ws.cell(rr, 5).value), num(ws.cell(rr, 6).value)
-        if not d or not g1:
+        if not d or d > ult or d > calendar.monthrange(int(y.group(1)), mes)[1]:
             continue
+        g1, g2 = g1 or 0, g2 or 0
         vol = num(ws.cell(rr, 3).value)
         fecha = f'{y.group(1)}-{mes:02d}-{int(d):02d}'
         out.append({'fecha': fecha, 'g1_mwh': r(g1, 2), 'g2_mwh': r(g2, 2), 'total_mwh': r(g1 + (g2 or 0), 2),
@@ -133,6 +154,22 @@ def leer_registro_mensual(p):
                     # trae el factor de planta x10 (error de fórmula en el formato).
                     'q_turb_m3s': r(vol * 1e6 / 86400) if vol else None,
                     'fp_pct': r((g1 + (g2 or 0)) / (POT_EFECTIVA_MW * 24) * 100, 2)})
+    return out
+
+
+def leer_resumen_mensual(p):
+    """RESUMEN MENSUAL DEL REGISTRO MES <MES> AAAA.xlsx: respaldo para meses sin el registro mensual completo."""
+    ws = load(p).worksheets[0]
+    out = []
+    for row in ws.iter_rows(min_row=5, max_col=12, values_only=True):
+        f, g1, g2 = iso(row[0]), num(row[1]), num(row[2])
+        if not f or (g1 is None and g2 is None):
+            continue
+        g1, g2 = g1 or 0, g2 or 0
+        out.append({'fecha': f, 'g1_mwh': r(g1, 2), 'g2_mwh': r(g2, 2), 'total_mwh': r(g1 + g2, 2),
+                    'sanmateo_mwh': r(num(row[4]), 2), 'md_g1_mw': r(num(row[5])), 'md_g2_mw': r(num(row[6])),
+                    'md_total_mw': r(num(row[7])), 'q_turb_m3s': r(num(row[11])),
+                    'fp_pct': r((g1 + g2) / (POT_EFECTIVA_MW * 24) * 100, 2)})
     return out
 
 
@@ -322,6 +359,25 @@ def leer_resumen_fp(p):
 
 
 # ------------------------------------- volumen Yuracmayo por semana y año (resumen semanal)
+def leer_descarga_yuracmayo(p):
+    """DESCARGA YURACMAYO <MES> AAAA.xlsx: caudal de descarga horario y volumen diario (mmc).
+    El mes sale del nombre: los títulos internos del formato no siempre se actualizan."""
+    m = re.search(r'(' + '|'.join(MESES) + r')\s+(\d{4})', p.stem.upper())
+    if not m:
+        raise ValueError('no se reconoce mes/año en el nombre del archivo')
+    anio, mes = int(m.group(2)), MESES.index(m.group(1)) + 1
+    ws = load(p).worksheets[0]
+    fila = {ws.cell(r, 1).value: r for r in range(1, ws.max_row + 1) if ws.cell(r, 1).value in ('HORA', 'VOLUMEN')}
+    out = []
+    for d in range(1, calendar.monthrange(anio, mes)[1] + 1):
+        horas = [num(ws.cell(r, d + 1).value) for r in range(fila['HORA'] + 1, fila['HORA'] + 25)]
+        horas = [h for h in horas if h is not None]
+        vol = num(ws.cell(fila['VOLUMEN'], d + 1).value)
+        if horas or vol is not None:
+            out.append({'fecha': f'{anio}-{mes:02d}-{d:02d}', 'q_descarga': r(sum(horas) / len(horas)) if horas else None, 'vol_mmc': r(vol)})
+    return out
+
+
 def leer_yuracmayo(p):
     wb = load(p)
     if 'Yuracmayo' not in wb.sheetnames:
@@ -354,6 +410,9 @@ def main():
     for p in files('reporte_semanal', '.xlsx'):  # histórico de factor de planta (hojas mensuales)
         for x in safe(leer_resumen_fp, p) or []:
             diario[x['fecha']] = x
+    for p in files('resumen_mensual', '.xlsx'):
+        for x in safe(leer_resumen_mensual, p) or []:
+            diario[x['fecha']] = {**diario.get(x['fecha'], {}), **x}
     for p in files('registro_mensual', '.xlsx'):
         for x in safe(leer_registro_mensual, p) or []:
             diario[x['fecha']] = {**diario.get(x['fecha'], {}), **x}
@@ -415,6 +474,19 @@ def main():
         for x in safe(leer_hidrologia, p) or []:
             hid[x['fecha']] = {**hid.get(x['fecha'], {}), **{k: v for k, v in x.items() if v is not None}}
     w('caudales.json', sorted(hid.values(), key=lambda x: x['fecha']))
+
+    yd = {}
+    for p in files('descarga_yuracmayo', '.xlsx'):
+        for x in safe(leer_descarga_yuracmayo, p) or []:
+            yd[x['fecha']] = x
+    # Control: en ENERO 2026 la fila VOLUMEN trae el caudal turbinado. Si un mes calza con el turbinado, su volumen no se usa.
+    for mes in {f[:7] for f in yd}:
+        dd = [f for f in yd if f.startswith(mes) and yd[f]['vol_mmc'] is not None and hid.get(f, {}).get('q_turbinado') is not None]
+        if dd and sum(abs(yd[f]['vol_mmc'] - hid[f]['q_turbinado']) < 0.01 for f in dd) > len(dd) / 2:
+            print(f'Yuracmayo {mes}: VOLUMEN igual al caudal turbinado, se descarta')
+            for f in dd:
+                yd[f]['vol_mmc'] = None
+    w('yuracmayo_diario.json', sorted(yd.values(), key=lambda x: x['fecha']))
 
     resumen_seg, idx = [], []
     for p in files('potencia_segundo', '.csv'):
