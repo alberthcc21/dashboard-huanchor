@@ -328,7 +328,7 @@ const semanaCoes=f=>{const [ini,fin]=semanaDe(f),cerr=sem.find(x=>x.rango===`${d
   const sab1=y=>{const d=new Date(Date.UTC(y,0,1));d.setUTCDate(1+(6-d.getUTCDay()+7)%7);return d};
   let y=+ini.slice(0,4)+1;if(new Date(ini+'T00:00:00Z')<sab1(y))y--;
   return{n:cerr?cerr.semana:Math.floor((new Date(ini+'T00:00:00Z')-sab1(y))/864e5/7)+1,ini,fin}};
-let minsDia=[];
+let minsDia=[],pot15=[];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
 const addD=(f,n)=>{const d=new Date(f+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const fpOf=(mwh,n)=>n?mwh/(18.36*24*n)*100:null;
@@ -341,13 +341,16 @@ const rDiario=()=>{
   [['Máximo del día [MW]',R.max_g1_mw??D.md_g1_mw,R.max_g2_mw??D.md_g2_mw,R.max_total_mw??D.md_total_mw,T],
    ['Energía diaria [MWh]',R.g1_mwh??D.g1_mwh,R.g2_mwh??D.g2_mwh,R.total_mwh??D.total_mwh,T],
    ['Energía en bornes acumulada [MWh]',R.acum_g1_mwh,R.acum_g2_mwh,R.acum_total_mwh,T],
-   ['Disponibilidad diaria',R.disp_g1_pct,R.disp_g2_pct,null,P]].forEach(([n,a,b,c,F])=>row(tb,[n,F(a),F(b),c==null?'':F(c)],['h']));
+   ['Disponibilidad diaria',R.disp_g1_pct,R.disp_g2_pct,null,P],
+   ['Horas de operación',...(R.h_operacion||[]),null,T],
+   ['Horas de mantenimiento',...(R.h_mantenimiento||[]),null,T],
+   ['Horas de falla (externa + interna)',...[0,1].map(i=>R.h_falla_ext||R.h_falla_int?((R.h_falla_ext||[])[i]||0)+((R.h_falla_int||[])[i]||0):null),null,T]].forEach(([n,a,b,c,F])=>row(tb,[n,F(a),F(b),c==null?'':F(c)],['h']));
   $('rFpD').textContent=P(R.fp_dia_pct??D.fp_pct);$('rGP').textContent=P(R.gen_proy_dia_pct??(D.total_mwh!=null&&D.proy_mwh?D.total_mwh/D.proy_mwh*100:null));$('rSm').textContent=T(D.sanmateo_mwh);
   $('rCmg').textContent=T(R.cmg_usd_mwh??(cmg.find(x=>x.fecha===f)||{}).usd_mwh);
   let hh=[];for(let i=0;i<minsDia.length;i+=30){const b=minsDia.slice(i,i+30);hh.push({h:b[0].hora,g1:d3.mean(b,x=>x.g1_mw),g2:d3.mean(b,x=>x.g2_mw)})}
-  // Sin el CSV por segundo de ese día, se usa la lectura horaria del Control de Parámetros
-  if(!hh.length)hh=par.filter(x=>x.fecha===f&&x.parametro==='Potencia Activa').sort((a,b)=>a.hora-b.hora).map(x=>({h:String(x.hora).padStart(2,'0')+':00',g1:x.g1,g2:x.g2}));
-  $('rPotT').textContent=minsDia.length?'Potencia cada 30 minutos (MW)':'Potencia según lecturas del Control de Parámetros (MW)';
+  // Sin el CSV por segundo de ese día, se usa la potencia cada 15 min de la hoja del día en el registro mensual
+  if(!hh.length)hh=pot15.map(([h,g1,g2])=>({h,g1,g2}));
+  $('rPotT').textContent=minsDia.length?'Potencia cada 30 minutos (MW)':'Potencia cada 15 minutos (MW)';
   xy($('rPot'),{kind:'bar',labels:hh.map(x=>x.h),series:[{name:'Huanchor 1',vals:hh.map(x=>x.g1)},{name:'Huanchor 2',vals:hh.map(x=>x.g2)}],unit:'MW',tw:44,aria:'Potencia cada 30 minutos'});
   xy($('rHz'),{kind:'line',labels:minsDia.map(x=>x.hora),series:[{name:'G1',vals:minsDia.map(x=>x.g1_hz),nodots:true},{name:'G2',vals:minsDia.map(x=>x.g2_hz),nodots:true}],unit:'Hz',tw:60,l:52,aria:'Frecuencia por minuto'});
   const C0=cau.find(x=>x.fecha===f)||{};
@@ -431,7 +434,8 @@ document.querySelectorAll('.subnav button').forEach(b=>b.onclick=()=>{vista=b.da
   document.querySelectorAll('.vista').forEach(x=>x.hidden=x.id!=='v'+vista[0].toUpperCase()+vista.slice(1));pintar()});
 const cargarDia=async()=>{const f=$('selDia').value;
   if(semanas.includes(semanaDe(f)[0]))$('selSem').value=semanaDe(f)[0];if(mesesL.includes(f.slice(0,7)))$('selMes').value=f.slice(0,7);
-  minsDia=seg.some(x=>x.fecha===f)?await get('minuto/'+f+'.json'):[];pintar()};
+  minsDia=seg.some(x=>x.fecha===f)?await get('minuto/'+f+'.json'):[];
+  pot15=minsDia.length?[]:await get('pot15/'+f+'.json');pintar()};
 $('selDia').onchange=cargarDia;$('selSem').onchange=pintar;$('selMes').onchange=pintar;on('resumen',pintar);
 await cargarDia();
 

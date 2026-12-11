@@ -173,6 +173,35 @@ def leer_resumen_mensual(p):
     return out
 
 
+def leer_hojas_dia(p):
+    """Hojas DD-MM del registro mensual de operación: potencia cada 15 min, horas de operación, CMg y eventos del día."""
+    out = []
+    for ws in load(p).worksheets:
+        if not re.fullmatch(r'\d\d-\d\d', ws.title.strip()):
+            continue
+        fecha = iso(ws['B5'].value)
+        if not fecha:
+            continue
+        pot = []
+        for rr in range(11, 107):
+            h = num(ws.cell(rr, 1).value)
+            if h is None:
+                continue
+            hh, mm = int(h), round((h - int(h)) * 100)  # el formato escribe 0.15 = 00:15, 1.3 = 01:30
+            pot.append([f'{hh:02d}:{mm:02d}', r((num(ws.cell(rr, 2).value) or 0) / 1000), r((num(ws.cell(rr, 7).value) or 0) / 1000)])
+        ev = []
+        for rr in range(137, ws.max_row + 1):
+            t, desc = ws.cell(rr, 1).value, ws.cell(rr, 2).value
+            if isinstance(desc, str) and desc.strip():
+                ev.append({'fecha': fecha, 'hora': t.strftime('%H:%M:%S') if hasattr(t, 'strftime') else str(t or ''), 'descripcion': desc.strip()})
+        if not any(a or b for _, a, b in pot) and not ev:  # día aún sin llenar
+            continue
+        hrs = lambda rr: [r(num(ws.cell(rr, 3).value), 2), r(num(ws.cell(rr, 4).value), 2)]
+        out.append({'fecha': fecha, 'pot': pot, 'eventos': ev, 'cmg_usd_mwh': r(num(ws['L130'].value)),
+                    'h_operacion': hrs(130), 'h_mantenimiento': hrs(131), 'h_falla_ext': hrs(132), 'h_falla_int': hrs(133)})
+    return out
+
+
 # ---------------------------------- registro diario GEN-PRO-01-R2 (comparativo + eventos)
 def leer_registro_dia(p):
     ws = load(p).worksheets[0]
@@ -430,6 +459,18 @@ def main():
                 mensual = {**x['mensual'], '_fecha': x['fecha']}
             eventos = [e for e in eventos if e['fecha'] != x['fecha']] + x['eventos']
             dias_reg[x['fecha']] = x['dia']
+    # Días sin el Excel GEN-PRO-01-R2: eventos, horas y potencia salen de las hojas diarias del registro mensual
+    (OUT / 'pot15').mkdir(exist_ok=True)
+    for p in files('registro_mensual', '.xlsx'):
+        for x in safe(leer_hojas_dia, p) or []:
+            f = x['fecha']
+            w(f'pot15/{f}.json', x['pot'])
+            if not any(e['fecha'] == f for e in eventos):
+                eventos += x['eventos']
+            d = dias_reg.setdefault(f, {'fecha': f})
+            for k in ('cmg_usd_mwh', 'h_operacion', 'h_mantenimiento', 'h_falla_ext', 'h_falla_int'):
+                if d.get(k) is None:
+                    d[k] = x[k]
     rows = []
     if mensual:
         rows = [{'mes': m, 'real_gwh': a, 'proy_gwh': b, 'anterior_gwh': c, 'sein_gwh': d, 'gen_proy_pct': e}
