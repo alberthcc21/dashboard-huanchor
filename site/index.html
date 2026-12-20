@@ -176,13 +176,13 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Actividades RS</h3><ul id="sRS"></ul></div>
 </div>
 <h2 class="blk">2. Producción de energía eléctrica</h2>
-<div class="kpis k5">
+<div class="kpis">
 <div class="card"><div class="l">Energía generada en la semana (MWh)</div><div class="k" id="sGen">—</div><div class="dl" id="sGenD"></div></div>
 <div class="card"><div class="l">Entregada en SE San Mateo (MWh)</div><div class="k" id="sSm">—</div></div>
 <div class="card"><div class="l">Factor de planta de la semana</div><div class="k" id="sFp">—</div></div>
-<div class="card"><div class="l">Generada en el año, a la fecha (GWh)</div><div class="k" id="sAnio">—</div><div class="dl" id="sAnioD"></div></div>
 <div class="card"><div class="l">Proyección del año completo (GWh)</div><div class="k" id="sProyA">—</div></div>
 </div>
+<div class="card" style="margin-top:12px"><h3>Generada en el año vs proyectada a la fecha (GWh)</h3><div class="hb" id="sAnioG"></div></div>
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real y proyectada (GWh)</h3><div class="ch" id="sMes"></div><table class="lgm" id="lgSMes"></table></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="sThMes"></thead><tbody id="sTbMes"></tbody></table></div></div>
 <h2 class="blk">3. Hidrología</h2>
@@ -199,13 +199,12 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="gal" id="sFotos"></div>
 <h2 class="blk">5. Reporte comercial · RPF (PR-21)</h2>
 <p class="sub" id="sRpfInfo"></p>
-<div class="kpis k5">
-<div class="card"><div class="l">Incentivo al cumplimiento (S/)</div><div class="k" id="sInc">—</div></div>
-<div class="card"><div class="l">Cargo por incumplimiento (S/)</div><div class="k" id="sCar">—</div></div>
-<div class="card"><div class="l">Saldo neto (S/)</div><div class="k" id="sNet">—</div></div>
-<div class="card"><div class="l">Cumplimiento G1</div><div class="k" id="sC1">—</div></div>
-<div class="card"><div class="l">Cumplimiento G2</div><div class="k" id="sC2">—</div></div>
+<div class="kpis">
+<div class="card"><div class="l">Saldo neto total de la semana (S/)</div><div class="k" id="sNetS">—</div></div>
+<div class="card"><div class="l">Saldo neto total del mes (S/)</div><div class="k" id="sNetM">—</div></div>
 </div>
+<div class="card" style="margin-top:12px"><div class="tw"><table><thead id="sThRpf"></thead><tbody id="sTbRpf"></tbody></table></div></div>
+<p class="sub" id="sRpfNota"></p>
 </section>
 
 <section id="comercial" class="tab" hidden>
@@ -317,7 +316,7 @@ function xy(el,o){
   const col=s=>s.color||C[o.series.indexOf(s)%C.length];
   if((o.series.length>1||o.band)&&!o.nolegend){const lg=document.createElement('div');lg.className='leg';
     if(o.band){const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background='var(--grid)';sp.append(ic,o.band.name);lg.append(sp)}
-    o.series.forEach(s=>{const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background=col(s);sp.append(ic,s.name+(s.y2?' (eje der.)':''));lg.append(sp)});el.append(lg)}
+    o.series.filter(s=>!s.hide).forEach(s=>{const sp=document.createElement('span'),ic=document.createElement('i');ic.style.background=col(s);sp.append(ic,s.name+(s.y2?' (eje der.)':''));lg.append(sp)});el.append(lg)}
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',o.aria||'');
   y.ticks(5).forEach(t=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(t)).attr('y2',y(t)).style('stroke','var(--grid)');svg.append('text').attr('x',m.l-6).attr('y',y(t)+4).attr('text-anchor','end').text(d3.format(',~g')(t))});
   if(y2)y2.ticks(5).forEach(t=>svg.append('text').attr('x',W-m.r+6).attr('y',y2(t)+4).text(d3.format(',~g')(t)));
@@ -326,7 +325,7 @@ function xy(el,o){
   if(o.band)svg.append('path').attr('d',d3.area().defined((d,i)=>o.band.lo[i]!=null&&o.band.hi[i]!=null).x((d,i)=>cx(o.labels[i])).y0((d,i)=>y(o.band.lo[i])).y1((d,i)=>y(o.band.hi[i]))(o.labels)).style('fill','var(--grid)');
   const bars=bar?S1.filter(s=>!s.line):[],bw=bars.length?x.bandwidth()/(o.stack?1:bars.length):0;
   bars.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;const b0=o.stack?d3.sum(bars.slice(0,j),t=>t.vals[i]||0):0;svg.append('rect').attr('x',x(o.labels[i])+(o.stack?0:j*bw)).attr('width',Math.max(1,bw-(o.stack?0:1))).attr('y',o.stack?y(b0+v):y(Math.max(v,0))).attr('height',o.stack?y(b0)-y(b0+v):Math.abs(y(v)-y(0))).style('fill',col(s))}));
-  o.series.filter(s=>!bar||s.line||s.y2).forEach(s=>{const yy=s.y2?y2:y,c=col(s);
+  o.series.filter(s=>(!bar||s.line||s.y2)&&!s.hide).forEach(s=>{const yy=s.y2?y2:y,c=col(s);
     svg.append('path').attr('d',d3.line().defined(v=>v!=null).x((v,i)=>cx(o.labels[i])).y(v=>yy(v))(s.vals)).style('fill','none').style('stroke',c).style('stroke-width',s.w||1.8).style('stroke-dasharray',s.dash||null);
     if(o.labels.length<=40&&!s.nodots)s.vals.forEach((v,i)=>{if(v!=null)svg.append('circle').attr('cx',cx(o.labels[i])).attr('cy',yy(v)).attr('r',2.5).style('fill',c)})});
   (o.refs||[]).forEach(r=>{if(r.v==null)return;svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(r.v)).attr('y2',y(r.v)).style('stroke',r.color||'var(--bad)').style('stroke-dasharray','4 3');svg.append('text').attr('x',W-m.r).attr('y',y(r.v)-3).attr('text-anchor','end').text(r.t)});
@@ -339,7 +338,7 @@ function xy(el,o){
     guia.attr('x1',X).attr('x2',X).style('display',null);marcas.style('display',null).selectAll('*').remove();
     tip.replaceChildren();const t=document.createElement('b');t.textContent=(o.xname?o.xname+' ':'')+o.labels[i];tip.append(t);
     o.series.forEach((s,j)=>{const v=s.vals[i];const yy=s.y2?y2:y;
-      if(v!=null&&!(bar&&!s.line&&!s.y2))marcas.append('circle').attr('cx',X).attr('cy',yy(v)).attr('r',4.5).style('fill',col(s)).style('stroke','var(--panel)').style('stroke-width',2);
+      if(v!=null&&!s.hide&&!(bar&&!s.line&&!s.y2))marcas.append('circle').attr('cx',X).attr('cy',yy(v)).attr('r',4.5).style('fill',col(s)).style('stroke','var(--panel)').style('stroke-width',2);
       const r=document.createElement('div');r.className='tr';const sw=document.createElement('i');sw.style.background=col(s);
       const n=document.createElement('span');n.textContent=s.name;const val=document.createElement('span');val.className='tv';val.textContent=v==null?'—':fv(v)+((s.unit||o.unit)?' '+(s.unit||o.unit):'');
       r.append(sw,n,val);tip.append(r)});
@@ -399,6 +398,17 @@ const leyMes=(id,ms)=>{const fp=fpMeses(ms),tb=$(id);tb.replaceChildren();
   [['Energía generada (GWh)','var(--c1)','real_gwh'],['Energía proyectada (GWh)','var(--c2)','proy_gwh'],['Factor de planta','var(--bad)',null]].forEach(([n,c,k])=>{
     const tr=document.createElement('tr'),t0=document.createElement('td'),i=document.createElement('i');i.style.cssText=`display:inline-block;width:14px;height:${k?10:3}px;margin-right:6px;vertical-align:middle;background:${c}`;t0.append(i,n);tr.append(t0);
     ms.forEach((x,j)=>{const v=k?x[k]:fp[j];tr.append(Object.assign(document.createElement('td'),{textContent:v==null?'':k?fmt(v):fmt(v)+'%'}))});tr.append(document.createElement('td'));tb.append(tr)})};
+// barras horizontales simples: filas {n,v,c}; nota opcional debajo
+function hbar(el,rows,nota){el.replaceChildren();const R=rows.filter(r=>r.v!=null);if(!R.length){el.textContent='Sin datos';return}
+  const W=Math.max(280,el.clientWidth),L=Math.min(170,W*.38),rh=44,H=R.length*rh+8,x=d3.scaleLinear([0,d3.max(R,r=>r.v)],[0,W-L-70]);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',R.map(r=>r.n+' '+fmt(r.v)+' GWh').join(', '));
+  R.forEach((r,i)=>{const y=i*rh+4;svg.append('text').attr('x',L-8).attr('y',y+rh/2).attr('text-anchor','end').attr('dominant-baseline','middle').text(r.n);
+    svg.append('rect').attr('x',L).attr('y',y+6).attr('width',Math.max(1,x(r.v))).attr('height',rh-16).attr('rx',3).style('fill',r.c);
+    svg.append('text').attr('x',L+x(r.v)+6).attr('y',y+rh/2).attr('dominant-baseline','middle').style('font-weight','600').text(fmt(r.v))});
+  if(nota){const n=document.createElement('p');n.className='sub';n.style.margin='4px 0 0';n.textContent=nota;el.append(n)}}
+const fpProy=ms=>{const y=+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);return ms.map((x,i)=>x.proy_gwh==null?null:x.proy_gwh*1000/(18.36*24*new Date(y,i+1,0).getDate())*100)};
+// filas de factor de planta (real y proyectado) para las tablas de producción mensual
+const filasFp=(tm,ms)=>[['Factor de planta real (%)',fpMeses(ms)],['Factor de planta proyectado (%)',fpProy(ms)]].forEach(([n,v])=>row(tm,[n,...v.map(f=>f==null?'':fmt(f)),''],['h']));
 const serieFp=ms=>({name:'Factor de planta',vals:fpMeses(ms),y2:true,color:'var(--bad)',unit:'%'});
 // ---- Diario
 const rDiario=()=>{
@@ -502,7 +512,7 @@ const rMensual=()=>{
   $('thMes').replaceChildren();const thr=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>{const th=document.createElement('th');th.textContent=t;thr.append(th)});$('thMes').append(thr);
   const tm=$('tbMes');tm.replaceChildren();
   [['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(sum(k))],['h']));
-  row(tm,['Generada / proyectada (a la fecha)',...ms.map(x=>x.gen_proy_pct==null?'':fmt1(x.gen_proy_pct)+' %'),tot.gen_proy_pct==null?'':fmt1(tot.gen_proy_pct)+' %'],['h']);
+  row(tm,['Generada / proyectada (a la fecha)',...ms.map(x=>x.gen_proy_pct==null?'':fmt1(x.gen_proy_pct)+' %'),tot.gen_proy_pct==null?'':fmt1(tot.gen_proy_pct)+' %'],['h']);filasFp(tm,ms);
   const cm=cau.filter(x=>x.fecha.startsWith(mk)&&ok(x.fecha));
   xy($('rCau'),{kind:'line',labels:cm.map(x=>+x.fecha.slice(8)),series:[{name:'Turbinado',vals:cm.map(x=>x.q_turbinado??null)},{name:'Vertido',vals:cm.map(x=>x.q_vertido??null)},{name:'Q bocatoma',vals:cm.map(x=>x.q_bocatoma??null)},{name:'Senamhi San Mateo',vals:cm.map(x=>x.q_senamhi??null)}],unit:'m³/s',zero:true,tw:24,aria:'Caudales del mes'});
 };
@@ -534,19 +544,19 @@ const rResSem=()=>{
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
   // 1. SST / MA / RS (horas hombre acumuladas por mes hasta el mes de la semana)
   const M=ger.meses.filter(m=>m.hh_total!=null&&m.mes<=w.fin.slice(0,7)),ml=m=>MESES[+m.mes.slice(5)-1].slice(0,3)+'-'+m.mes.slice(2,4);
-  xy($('sHH'),{kind:'bar',stack:true,labels:M.map(ml),series:[{name:'Huanchor',vals:M.map(m=>m.hh_huanchor)},{name:'Contratistas',vals:M.map(m=>m.hh_contratistas)},{name:'Total',vals:M.map(m=>m.hh_total),line:true,color:'var(--bad)'}],unit:'HH',l:56,tw:44,aria:'Horas hombre trabajadas por mes'});
+  xy($('sHH'),{kind:'bar',stack:true,labels:M.map(ml),series:[{name:'Huanchor',vals:M.map(m=>m.hh_huanchor)},{name:'Contratistas',vals:M.map(m=>m.hh_contratistas)},{name:'Total',vals:M.map(m=>m.hh_total),line:true,hide:true,color:'var(--bad)'}],unit:'HH',l:56,tw:44,aria:'Horas hombre trabajadas por mes'});
   const I=M.filter(m=>m.frecuencia!=null);
-  xy($('sIdx'),{kind:'bar',labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
+  xy($('sIdx'),{kind:'bar',h:170,labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
   const u=I[I.length-1]||{};$('sFrec').textContent=T(u.frecuencia);$('sSev').textContent=T(u.severidad);$('sAcc').textContent=T(u.accidentabilidad);$('sIdxM').textContent=u.mes?ml(u):'';
   lista($('sSST'),rep0?rep0.actividades.sst:[]);lista($('sMA'),rep0?rep0.actividades.ma:[]);lista($('sRS'),rep0?rep0.actividades.rs:[]);
   // 2. Producción
   $('sGen').textContent=T(w.gen);$('sSm').textContent=T(w.sm);$('sFp').textContent=P(w.fp);delta($('sGenD'),w.dias?w.gen/w.dias:null,p.dias?p.gen/p.dias:null,{ref:'S'+p.n+(w.cerrada?'':' (prom. diario)')});
   const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mes.filter(x=>x.mes!=='TOTAL'),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
   const gA=d3.sum(yD,x=>x.total_mwh)/1000,pA=d3.sum(yD,x=>x.proy_mwh||0)/1000;
-  $('sAnio').textContent=T(gA);$('sAnioD').textContent=pA?`${P(gA/pA*100)} de lo proyectado a la fecha (${fmt(pA)})`:'';$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
+  hbar($('sAnioG'),[{n:'Generada en el año',v:gA,c:'var(--c1)'},{n:'Proyectada a la fecha',v:pA||null,c:'var(--c2)'}],gA&&pA?`${P(gA/pA*100)} de lo proyectado a la fecha`:'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
   xy($('sMes'),{kind:'bar',labels:ms.map(x=>x.mes),series:[{name:'Real',vals:ms.map(x=>x.real_gwh)},{name:'Proyectada',vals:ms.map(x=>x.proy_gwh)},serieFp(ms)],unit:'GWh',l:LM(),nolegend:true,aria:'Energía mensual'});leyMes('lgSMes',ms);
   const th=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>th.append(Object.assign(document.createElement('th'),{textContent:t})));$('sThMes').replaceChildren(th);
-  const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));
+  const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
   // 3. Hidrología
   $('sQ').textContent=T(w.q);$('sYura').textContent=T(w.yura);delta($('sQD'),w.q,p.q,{ref:'S'+p.n});delta($('sYuraD'),w.yura,p.yura,{ref:'S'+p.n});
   if(yura.anios){const ys=yura.anios.filter(a=>a.anio>=y-4&&a.anio<=y);
@@ -556,11 +566,17 @@ const rResSem=()=>{
   // 4. Mantenimientos y eventos
   const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
   $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:x.comentario}));return f}));
-  // 5. Comercial: liquidación RPF del mes de la semana
-  const mk=w.fin.slice(0,7),d=rpf.filter(x=>x.fecha.startsWith(mk));
-  $('sRpfInfo').textContent=d.length?`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días liquidados`:`Sin liquidación de RPF cargada para ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)}`;
-  $('sInc').textContent=d.length?S0(sumK(d,'incentivo')):'—';$('sCar').textContent=d.length?S0(sumK(d,'cargo')):'—';$('sNet').textContent=d.length?S0(sumK(d,'transferido')):'—';
-  ['G1','G2'].forEach((g,i)=>{const c=d.filter(x=>x.unidad===g&&x.cumplimiento!=null);$('sC'+(i+1)).textContent=c.length?P(d3.mean(c,x=>x.cumplimiento)*100):'—'});
+  // 5. Comercial: dinero de la liquidación mensual del COES (por día) y cumplimiento de la evaluación semanal
+  const uN=u=>u.replace('HUANCHOR','G'),mk=w.fin.slice(0,7),liq=rpf.map(x=>({...x,unidad:uN(x.unidad)})),dM=liq.filter(x=>x.fecha.startsWith(mk)),dS=liq.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin),eS=rpfS.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin);
+  const diasL=new Set(dS.map(x=>x.fecha)).size,mesNom=MESES[+mk.slice(5,7)-1]+' '+mk.slice(0,4);
+  $('sRpfInfo').textContent=dM.length?`Liquidación mensual del COES de ${mesNom}: ${new Set(dM.map(x=>x.fecha)).size} días. De la semana: ${diasL} de ${w.dias||7} días liquidados.`:`El COES aún no publica la liquidación de RPF de ${mesNom}.`;
+  const tc=(t,c)=>Object.assign(document.createElement('th'),{textContent:t,colSpan:c||1,style:c?'text-align:center':''}),h1=document.createElement('tr'),h2=document.createElement('tr');
+  h1.append(tc(''),tc('Semana',3),tc('Mes',3),tc(''));h2.append(tc('Unidad'),...['Incentivo (S/)','Cargo (S/)','Saldo (S/)','Incentivo (S/)','Cargo (S/)','Saldo (S/)','Periodos con incumplimiento'].map(t=>tc(t)));$('sThRpf').replaceChildren(h1,h2);
+  const tb=$('sTbRpf');tb.replaceChildren();const V=(xs,k)=>xs.length?S0(sumK(xs,k)):'—';
+  ['G1','G2'].forEach(u=>{const a=dS.filter(x=>x.unidad===u),b=dM.filter(x=>x.unidad===u),c=eS.filter(x=>x.unidad===u&&x.incumplimiento!=null);row(tb,[u,V(a,'incentivo'),V(a,'cargo'),V(a,'transferido'),V(b,'incentivo'),V(b,'cargo'),V(b,'transferido'),c.length?String(c.filter(x=>x.incumplimiento>0).length):'—'],['h'])});
+  row(tb,['Total',V(dS,'incentivo'),V(dS,'cargo'),V(dS,'transferido'),V(dM,'incentivo'),V(dM,'cargo'),V(dM,'transferido'),eS.length?String(eS.filter(x=>x.incumplimiento>0).length):'—'],['h']);tb.lastChild.style.fontWeight='700';
+  $('sNetS').textContent=V(dS,'transferido');$('sNetM').textContent=V(dM,'transferido');
+  $('sRpfNota').textContent='Incentivo, cargo y saldo salen de la liquidación mensual del COES, que se publica después de cerrar el mes. Los periodos con incumplimiento salen de la evaluación semanal de RPF del COES (Post Operación).';
 };
 $('selRS').onchange=rResSem;on('semanal',rResSem);
 
