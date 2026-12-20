@@ -195,7 +195,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Caudal promedio en bocatoma, semana y semana anterior (m³/s)</h3><div class="ch" id="sCau"></div></div>
 </div>
 <h2 class="blk">4. Mantenimientos y eventos relevantes</h2>
-<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th style="text-align:left">Descripción</th></tr></thead><tbody id="sTbEv"></tbody></table></div></div>
+<p class="sub" id="sFotosInfo"></p>
 <div class="gal" id="sFotos"></div>
 <h2 class="blk">5. Reporte comercial · RPF (PR-21)</h2>
 <p class="sub" id="sRpfInfo"></p>
@@ -554,8 +554,7 @@ const rResSem=()=>{
   const d14=d3.range(-7,7).map(i=>addD(ini,i));
   xy($('sCau'),{kind:'line',labels:d14.map(f=>dmy(f).slice(0,5)),series:[{name:'Q bocatoma',vals:d14.map(f=>ok(f)?(cau.find(x=>x.fecha===f)||{}).q_bocatoma??null:null)}],unit:'m³/s',tw:44,aria:'Caudal en bocatoma'});
   // 4. Mantenimientos y eventos
-  const te=$('sTbEv');te.replaceChildren();const e=ev.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin).sort((a,b)=>a.fecha<b.fecha?-1:1);
-  if(!e.length)row(te,['','','Sin eventos registrados en esta semana'],[0,0,'t']);e.forEach(x=>row(te,[dmy(x.fecha).slice(0,5),x.hora,x.descripcion],[0,0,'t']));
+  const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
   $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:x.comentario}));return f}));
   // 5. Comercial: liquidación RPF del mes de la semana
   const mk=w.fin.slice(0,7),d=rpf.filter(x=>x.fecha.startsWith(mk));
