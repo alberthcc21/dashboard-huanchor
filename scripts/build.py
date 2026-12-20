@@ -433,6 +433,35 @@ def leer_yuracmayo(p):
             'p10': [b[0] for b in band], 'p50': [b[1] for b in band], 'p90': [b[2] for b in band]}
 
 
+# ------------------------------------------------ reporte a gerencia (horas hombre, SST, MA, RS, fotos)
+def leer_gerencia(p):
+    wb = openpyxl.load_workbook(p, data_only=True)
+    hh = wb['HH 2026']
+    filas = {'hh_huanchor': 4, 'hh_contratistas': 5, 'hh_total': 6, 'accidentabilidad': 7, 'frecuencia': 8, 'severidad': 9}
+    meses = []
+    for c in range(3, 15):
+        f = hh.cell(3, c).value
+        if isinstance(f, dt.datetime):
+            meses.append({'mes': f.strftime('%Y-%m'), **{k: r(num(hh.cell(i, c).value)) for k, i in filas.items()}})
+    act = {}
+    for k, hoja in (('sst', 'SEGURIDAD'), ('ma', 'AMBIENTAL'), ('rs', 'RESPONSABILIDAD SOCIAL')):
+        act[k] = [{'actividad': str(ws_c).strip(), 'estado': str(e or '').strip()}
+                  for ws_c, e in ((wb[hoja].cell(rr, 3).value, wb[hoja].cell(rr, 4).value) for rr in range(4, wb[hoja].max_row + 1))
+                  if ws_c not in (None, '')]
+    ev, ws = [], wb['EVIDENCIAS- FOTOGRAFIAS']
+    m = re.search(r'S(?:EMANA)?\s*(\d{1,2})\b', p.stem, re.I)
+    sem = int(m.group(1)) if m else None
+    for i, img in enumerate(ws._images):
+        fila = img.anchor._from.row + 1
+        nombre = f'{sem or "x"}_{i + 1}.png'
+        (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
+        (OUT / 'evidencias' / nombre).write_bytes(img._data())
+        ev.append({'foto': 'evidencias/' + nombre, 'comentario': str(ws.cell(fila, 4).value or '').strip()})
+    if sem is None and (any(act.values()) or ev):
+        avisos.append(f'{p.name}: el nombre no trae la semana (ej. "... S48.xlsx"); sus actividades y fotos no se muestran')
+    return {'semana': sem, 'meses': meses, 'actividades': act, 'evidencias': ev}
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -444,6 +473,9 @@ def main():
         for x in safe(leer_semanal, p) or []:
             sem[x['semana']] = x
     w('semanal.json', sorted(sem.values(), key=lambda x: x['semana']))
+
+    ger = [x for x in (safe(leer_gerencia, p) for p in files('reporte_gerencia', '.xlsx')) if x]
+    w('gerencia.json', {'meses': (ger[-1]['meses'] if ger else []), 'reportes': [{k: x[k] for k in ('semana', 'actividades', 'evidencias')} for x in ger if x['semana']]})
 
     diario = {}
     for p in files('reporte_semanal', '.xlsx'):  # histórico de factor de planta (hojas mensuales)
