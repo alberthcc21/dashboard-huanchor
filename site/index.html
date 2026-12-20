@@ -324,8 +324,8 @@ function xy(el,o){
   const every=Math.max(1,Math.ceil(o.labels.length/Math.max(2,Math.floor((W-m.l-m.r)/(o.tw||52)))));
   o.labels.forEach((l,i)=>{if(i%every===0)svg.append('text').attr('x',cx(l)).attr('y',H-8).attr('text-anchor','middle').text(l)});
   if(o.band)svg.append('path').attr('d',d3.area().defined((d,i)=>o.band.lo[i]!=null&&o.band.hi[i]!=null).x((d,i)=>cx(o.labels[i])).y0((d,i)=>y(o.band.lo[i])).y1((d,i)=>y(o.band.hi[i]))(o.labels)).style('fill','var(--grid)');
-  const bars=bar?S1.filter(s=>!s.line):[],bw=bars.length?x.bandwidth()/bars.length:0;
-  bars.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;svg.append('rect').attr('x',x(o.labels[i])+j*bw).attr('width',Math.max(1,bw-1)).attr('y',y(Math.max(v,0))).attr('height',Math.abs(y(v)-y(0))).style('fill',col(s))}));
+  const bars=bar?S1.filter(s=>!s.line):[],bw=bars.length?x.bandwidth()/(o.stack?1:bars.length):0;
+  bars.forEach((s,j)=>s.vals.forEach((v,i)=>{if(v==null)return;const b0=o.stack?d3.sum(bars.slice(0,j),t=>t.vals[i]||0):0;svg.append('rect').attr('x',x(o.labels[i])+(o.stack?0:j*bw)).attr('width',Math.max(1,bw-(o.stack?0:1))).attr('y',o.stack?y(b0+v):y(Math.max(v,0))).attr('height',o.stack?y(b0)-y(b0+v):Math.abs(y(v)-y(0))).style('fill',col(s))}));
   o.series.filter(s=>!bar||s.line||s.y2).forEach(s=>{const yy=s.y2?y2:y,c=col(s);
     svg.append('path').attr('d',d3.line().defined(v=>v!=null).x((v,i)=>cx(o.labels[i])).y(v=>yy(v))(s.vals)).style('fill','none').style('stroke',c).style('stroke-width',s.w||1.8).style('stroke-dasharray',s.dash||null);
     if(o.labels.length<=40&&!s.nodots)s.vals.forEach((v,i)=>{if(v!=null)svg.append('circle').attr('cx',cx(o.labels[i])).attr('cy',yy(v)).attr('r',2.5).style('fill',c)})});
@@ -534,7 +534,7 @@ const rResSem=()=>{
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
   // 1. SST / MA / RS (horas hombre acumuladas por mes hasta el mes de la semana)
   const M=ger.meses.filter(m=>m.hh_total!=null&&m.mes<=w.fin.slice(0,7)),ml=m=>MESES[+m.mes.slice(5)-1].slice(0,3)+'-'+m.mes.slice(2,4);
-  xy($('sHH'),{kind:'bar',labels:M.map(ml),series:[{name:'Huanchor',vals:M.map(m=>m.hh_huanchor)},{name:'Contratistas',vals:M.map(m=>m.hh_contratistas)},{name:'Total',vals:M.map(m=>m.hh_total),line:true,color:'var(--bad)'}],unit:'HH',l:56,tw:44,aria:'Horas hombre trabajadas por mes'});
+  xy($('sHH'),{kind:'bar',stack:true,labels:M.map(ml),series:[{name:'Huanchor',vals:M.map(m=>m.hh_huanchor)},{name:'Contratistas',vals:M.map(m=>m.hh_contratistas)},{name:'Total',vals:M.map(m=>m.hh_total),line:true,color:'var(--bad)'}],unit:'HH',l:56,tw:44,aria:'Horas hombre trabajadas por mes'});
   const I=M.filter(m=>m.frecuencia!=null);
   xy($('sIdx'),{kind:'bar',labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
   const u=I[I.length-1]||{};$('sFrec').textContent=T(u.frecuencia);$('sSev').textContent=T(u.severidad);$('sAcc').textContent=T(u.accidentabilidad);$('sIdxM').textContent=u.mes?ml(u):'';
