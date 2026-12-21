@@ -5,8 +5,7 @@ on:
     branches: [main]
     paths: ['datos/**', 'scripts/**', 'site/index.html', '.github/workflows/**']
   schedule:
-    - cron: '5 5 * * *'    # 00:05 hora de Lima: cierre del día anterior
-    - cron: '0 13 * * *'   # 08:00 hora de Lima: respaldo por si el COES publicó tarde
+    - cron: '0 11 * * *'   # 06:00 hora de Lima: única descarga diaria del COES
   workflow_dispatch:        # botón "Run workflow" para correrlo a mano
 
 permissions:
@@ -32,14 +31,17 @@ jobs:
       - run: pip install openpyxl==3.1.5 pillow
 
       - name: Bajar costos marginales del COES
+        if: github.event_name != 'push'   # al subir cambios no se vuelve a descargar
         continue-on-error: true   # si el COES no responde, el dashboard se publica igual
         run: python scripts/coes_cmg.py 7
 
       - name: Bajar liquidación de RPF del COES
+        if: github.event_name != 'push'   # al subir cambios no se vuelve a descargar
         continue-on-error: true
         run: python scripts/coes_rpf.py
 
       - name: Bajar evaluación semanal de RPF del COES
+        if: github.event_name != 'push'   # al subir cambios no se vuelve a descargar
         continue-on-error: true
         run: python scripts/coes_rpf_semanal.py
 
