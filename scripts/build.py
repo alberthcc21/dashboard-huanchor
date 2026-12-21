@@ -410,11 +410,12 @@ def leer_descarga_yuracmayo(p):
     fila = {ws.cell(r, 1).value: r for r in range(1, ws.max_row + 1) if ws.cell(r, 1).value in ('HORA', 'VOLUMEN')}
     out = []
     for d in range(1, calendar.monthrange(anio, mes)[1] + 1):
-        horas = [num(ws.cell(r, d + 1).value) for r in range(fila['HORA'] + 1, fila['HORA'] + 25)]
-        horas = [h for h in horas if h is not None]
+        hs = [num(ws.cell(r, d + 1).value) for r in range(fila['HORA'] + 1, fila['HORA'] + 25)]  # filas 01:00 ... 24:00
+        horas = [h for h in hs if h is not None]
         vol = num(ws.cell(fila['VOLUMEN'], d + 1).value)
         if horas or vol is not None:
-            out.append({'fecha': f'{anio}-{mes:02d}-{d:02d}', 'q_descarga': r(sum(horas) / len(horas)) if horas else None, 'vol_mmc': r(vol)})
+            out.append({'fecha': f'{anio}-{mes:02d}-{d:02d}', 'q_descarga': r(sum(horas) / len(horas)) if horas else None, 'vol_mmc': r(vol),
+                        'h': [None if h is None else round(h, 3) for h in hs]})
     return out
 
 

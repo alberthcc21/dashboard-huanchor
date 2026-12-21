@@ -57,6 +57,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 @media (max-width:899px){.exp{position:absolute;top:10px;right:62px;margin:0}#expMenu{bottom:auto;top:calc(100% + 4px);left:auto;right:0;min-width:150px}}
 #ptit{display:none}.sinzoom .zoom{display:none!important}
 @media print{@page{size:A4 landscape;margin:10mm}.zoom,header,.exp,.tema,.subnav,.ctl select{display:none!important}main{margin:0!important;padding:0!important}body{background:#fff}#ptit{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding-bottom:8px;border-bottom:2px solid var(--navy)}#ptit img{height:32px}#ptit b{display:block;font-size:15px;color:var(--navy)}#ptit span{font-size:12px;color:var(--muted)}.card,figure,table{break-inside:avoid}h2.blk{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#hwVol th,#hwQ th,#hwPlan th{white-space:normal;vertical-align:bottom}.notas{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.notas li{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -295,6 +296,14 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 </section>
 
 <section id="hidrologia" class="tab" hidden>
+<h2 class="blk">Resumen semanal de hidrología</h2>
+<div class="ctl">Semana operativa: <select id="selHW" aria-label="Semana operativa de hidrología"></select><span id="hwInfo" class="sub" style="margin:0"></span></div>
+<div class="card"><h3>Hidrología · volumen de la represa Yuracmayo</h3><div class="tw"><table class="tbl" id="hwVol"></table></div></div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Notas</h3><ul class="notas" id="hwNotas"></ul></div>
+<div class="card"><h3>Descarga vs plan de descarga</h3><div class="tw"><table class="tbl" id="hwPlan"></table></div><p class="sub" id="hwPlanN" style="margin:8px 0 0"></p></div>
+</div>
+<div class="card" style="margin-top:12px"><h3 id="hwQT">Caudal promedio en bocatoma</h3><div class="tw"><table class="tbl" id="hwQ"></table></div></div>
 <h2 class="blk">Río Rímac y represa Yuracmayo</h2>
 <div class="grid">
 <div class="card"><h3>Caudal promedio del Rímac por semana (m³/s)</h3><div class="ch" id="chRimac"></div></div>
@@ -425,6 +434,7 @@ expBtn.onclick=e=>{e.stopPropagation();expMenu.hidden=!expMenu.hidden;expBtn.set
 document.addEventListener('click',()=>{expMenu.hidden=true;expBtn.setAttribute('aria-expanded','false')});
 expMenu.onclick=async e=>{const f=e.target.dataset.f;if(!f)return;expMenu.hidden=true;if(f==='pdf')return window.print();
   expBtn.disabled=true;const t=expBtn.textContent;try{await exportarPpt()}catch(x){alert('No se pudo generar la presentación: '+x.message)}finally{expBtn.disabled=false;expBtn.textContent=t}};
+
 window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>(draws[tabActual]||[]).forEach(f=>f()),150)});
 const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
@@ -736,6 +746,41 @@ on('hidrologia',()=>{const L=yd.map(x=>dmy(x.fecha).slice(0,5));
 on('hidrologia',()=>xy($('chYura'),{kind:'line',labels:sem.map(s=>'S'+s.semana),series:[{name:'Volumen útil',vals:sem.map(s=>s.yura_vol_util_mmc)}],unit:'MMC',tw:40,aria:'Volumen Yuracmayo'}));
 const cauOk=cau.filter(x=>ok(x.fecha));
 on('hidrologia',()=>xy($('chCau'),{kind:'line',labels:cauOk.map(x=>dmy(x.fecha).slice(0,5)),series:[{name:'Bocatoma',vals:cauOk.map(x=>x.q_bocatoma??null)},{name:'Turbinado',vals:cauOk.map(x=>x.q_turbinado??null)},{name:'Senamhi San Mateo',vals:cauOk.map(x=>x.q_senamhi??null)}],unit:'m³/s',aria:'Caudales diarios'}));
+// ---------------- Hidrología: resumen semanal (volumen Yuracmayo, maniobras, descarga y caudal Senamhi)
+{const CAP=49.069,PLAN={5:0,6:4,7:7,8:9,9:9,10:7,11:6},// capacidad y plan referencial: tomados del informe semanal; falta el plan de diciembre
+  ydm=new Map(yd.map(x=>[x.fecha,x])),sg=v=>(v>=0?'+':'')+fmt(v),
+  tab=(el,head,rows)=>{const tr=(c,t)=>{const r=document.createElement('tr');c.forEach(x=>r.append(Object.assign(document.createElement(t),{textContent:x})));return r};el.replaceChildren(tr(head,'th'),...rows.map(r=>tr(r,'td')))};
+  opts($('selHW'),semanas,i=>`S${semanaCoes(i).n} · ${dmy(i).slice(0,5)} al ${dmy(addD(i,6)).slice(0,5)}/${addD(i,6).slice(0,4)}`);
+  const hwDraw=()=>{const ini=$('selHW').value;if(!ini)return;const fin=addD(ini,6),n=semanaCoes(ini).n,ip=addD(ini,-7),fp=addD(ini,-1),y=+fin.slice(0,4);
+    // volumen al cierre de la semana (último día con dato dentro de ella)
+    const volHasta=f=>{for(let i=0;i<7;i++){const d=addD(f,-i),x=ydm.get(d);if(x&&x.vol_mmc!=null)return{v:x.vol_mmc,f:d}}return null};
+    const v1=volHasta(fin),v0=volHasta(fp),anio=a=>(yura.anios||[]).find(x=>x.anio===a);
+    $('hwInfo').textContent=`${dmy(ini)} al ${dmy(fin)}`;
+    tab($('hwVol'),['Cuenca','Laguna (Represa)','Capacidad máxima (MMC)',`Semana N°${semanaCoes(ip).n} · Volumen (MMC)`,`Semana N°${n} · Volumen (MMC)`,'Variación semanal (MMC)','Capacidad actual (%)'],
+      [['Rímac','Yuracmayo',fmt(CAP).replace(/\.?0+$/,''),T(v0&&v0.v),T(v1&&v1.v),v0&&v1?sg(v1.v-v0.v):'—',v1?P(v1.v/CAP*100):'—']]);
+    // maniobras: cambios del caudal de descarga hora a hora
+    const ev=[];let prev=null;
+    for(let d=addD(ini,-1);d<=fin;d=addD(d,1)){const h=(ydm.get(d)||{}).h||[];h.forEach((q,i)=>{if(q==null)return;if(prev!=null&&Math.abs(q-prev)>0.0005&&d>=ini)ev.push({d,hh:i+1===24?'00':String(i+1).padStart(2,'0'),a:prev,b:q});prev=q})}
+    const lastQ=[...ydm.values()].filter(x=>x.h&&x.h.some(q=>q!=null)).map(x=>x.fecha).filter(f=>f<=fin).sort().pop(),
+      cierre=lastQ&&lastQ>=fin?'hasta el cierre de la presente semana':'a la fecha';
+    const man=ev.map((e,i)=>`El ${dmy(e.d).slice(0,5)} a las ${e.hh}:00 horas, ${e.b>e.a?'aumenta':'disminuye'} caudal de ${fmt1(e.a)} a ${fmt1(e.b)} m³/s${i===ev.length-1?' y se mantiene '+cierre:''}.`);
+    const a0=anio(y),a1=anio(y-1),k=a0&&a0.vol_mmc[n-1]!=null?a0.vol_mmc[n-1]:(v1&&v1.v),b=a1?a1.vol_mmc[n-1]:null;
+    const notas=[`Nota 1: «+» incremento, «-» decremento.`,
+      v1?`Nota 2: La última medición de nivel de la represa Yuracmayo fue ${dmy(v1.f)}.`:'Nota 2: Sin medición de nivel de la represa en esta semana.',
+      `Nota 3: Maniobras realizadas:`,
+      `Nota 4: Volumen ${y-1} vs ${y} (Semana ${n}): `+(k!=null&&b?`se encuentra una diferencia de ${sg(k-b)} MMC con respecto al año ${y-1}.`:`sin datos para comparar con ${y-1}.`)];
+    $('hwNotas').replaceChildren(...notas.map((t,i)=>{const li=document.createElement('li');li.textContent=t;if(i===2){const ul=document.createElement('ul');ul.style.margin='4px 0 0';(man.length?man:[`Sin cambios en el caudal de descarga durante la semana.`]).forEach(m=>{const l=document.createElement('li');l.textContent=m;ul.append(l)});li.append(ul)}return li}));
+    // descarga mensual (volumen = caudal horario promedio × tiempo) frente al plan referencial
+    const filas=[];for(let m=5;m<=+fin.slice(5,7);m++){const mk=`${y}-${String(m).padStart(2,'0')}`,ds=[...ydm.values()].filter(x=>x.fecha.startsWith(mk)&&x.fecha<=fin&&x.q_descarga!=null),
+      real=d3.sum(ds,x=>x.q_descarga)*86400/1e6;filas.push([m===+fin.slice(5,7)&&ds.length&&ds[ds.length-1].fecha<`${mk}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`?`${MESES[m-1]} (al ${dmy(ds[ds.length-1].fecha).slice(0,5)})`:MESES[m-1],ds.length?fmt(real):'—',y===2026&&PLAN[m]!=null?fmt1(PLAN[m]):'—'])}
+    tab($('hwPlan'),['Mes','Descarga real (MMC)','Plan referencial (hm³)'],filas);$('hwPlanN').textContent='Descarga real: caudal horario del registro de descarga de Yuracmayo. Plan referencial: tabla del informe semanal (aún sin diciembre).';
+    // caudal en bocatoma (Senamhi): semana anterior y actual
+    const qm=(a,b)=>{const xs=cau.filter(x=>x.fecha>=a&&x.fecha<=b&&x.q_senamhi!=null).map(x=>x.q_senamhi);return xs.length?d3.mean(xs):null},q0=qm(ip,fp),q1=qm(ini,fin);
+    $('hwQT').textContent=`Caudal promedio en bocatoma: Río Rímac del ${dmy(ini).slice(0,5)} al ${dmy(fin).slice(0,5)}`+(q1!=null?` · Qprom. ${fmt(q1)} m³/s (Fuente Senamhi)`:' · sin datos');
+    tab($('hwQ'),['Región hidrográfica','Zona','Departamento','Cuerpo de agua','Estación',`SEM ${semanaCoes(ip).n} (m³/s)`,`SEM ${n} (m³/s)`,'Tendencia'],
+      [['Pacífico','Centro','Lima','Río Rímac','San Mateo',T(q0),T(q1),q0==null||q1==null?'—':Math.abs(q1-q0)<0.05?'= Sin cambio':q1>q0?'▲ Aumenta':'▼ Disminuye']]);
+  };
+  $('selHW').onchange=hwDraw;on('hidrologia',hwDraw)}
 
 // ---------------- Mantenimiento (explorador)
 const parOk=par.filter(x=>ok(x.fecha));
