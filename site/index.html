@@ -199,14 +199,18 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="gal" id="sFotos"></div>
 <h2 class="blk">5. Reporte comercial · RPF (PR-21)</h2>
 <p class="sub" id="sRpfInfo"></p>
-<div class="kpis">
-<div class="card"><div class="l">Saldo neto total de la semana (S/)</div><div class="k" id="sNetS">—</div></div>
-<div class="card"><div class="l">Saldo neto total del mes anterior (S/)</div><div class="k" id="sNetM">—</div></div>
+<div class="kpis k6">
+<div class="card"><div class="l">Cumplimiento promedio G1</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
+<div class="card"><div class="l">Cumplimiento promedio G2</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
+<div class="card"><div class="l">Incentivo al cumplimiento (S/)</div><div class="k" id="spInc">—</div></div>
+<div class="card"><div class="l">Cargo por incumplimiento (S/)</div><div class="k" id="spCar">—</div></div>
+<div class="card"><div class="l">Saldo neto del mes (S/)</div><div class="k" id="spNet">—</div></div>
+<div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
 </div>
-<div class="card" style="margin-top:12px"><div class="tw"><table><thead id="sThRpf"></thead><tbody id="sTbRpf"></tbody></table></div></div>
+<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapa"></div></div>
 <h3 class="sub4" id="sHInc" style="margin:14px 0 6px"></h3>
-<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Unidad</th><th>Periodo</th><th>Incumplimiento</th><th>Inconsistencia</th><th>RPNS</th><th>R²</th><th style="text-align:left">Observación</th></tr></thead><tbody id="sTbInc"></tbody></table></div></div>
-<p class="sub" id="sRpfNota"></p>
+<div class="kpis k6" id="sSemAnt"></div>
+<p class="sub" id="sRpfNota" style="margin-top:14px"></p>
 </section>
 
 <section id="comercial" class="tab" hidden>
@@ -569,23 +573,15 @@ const rResSem=()=>{
   // 4. Mantenimientos y eventos
   const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
   $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:(x.fecha?x.fecha+' · ':'')+x.comentario}));return f}));
-  // 5. Comercial: dinero de la liquidación mensual del COES (por día) y cumplimiento de la evaluación semanal
-  const uN=u=>u.replace('HUANCHOR','G'),mk=w.fin.slice(0,7),liq=rpf.map(x=>({...x,unidad:uN(x.unidad)})),dM=liq.filter(x=>x.fecha.startsWith(mk)),dS=liq.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin),eS=rpfS.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin);
-  const diasL=new Set(dS.map(x=>x.fecha)).size;
-  const pk=(()=>{const y=+mk.slice(0,4),n=+mk.slice(5,7);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`})(),pmNom=MESES[+pk.slice(5,7)-1]+' '+pk.slice(0,4);
-  const dMa=liq.filter(x=>x.fecha.startsWith(pk)),eSa=rpfS.filter(x=>x.fecha>=p.ini&&x.fecha<=p.fin);
-  $('sRpfInfo').textContent=`Liquidación mensual del COES: ${dMa.length?`${pmNom} (${new Set(dMa.map(x=>x.fecha)).size} días)`:`${pmNom} aún no publicada`}. De la semana: ${diasL} de ${w.dias||7} días liquidados. Incumplimientos e inconsistencias: semana anterior (S${p.n}).`;
-  const tc=(t,c)=>Object.assign(document.createElement('th'),{textContent:t,colSpan:c||1,style:c?'text-align:center':''}),h1=document.createElement('tr'),h2=document.createElement('tr');
-  h1.append(tc(''),tc('Semana',3),tc('Mes anterior · '+pmNom,3),tc(''));h2.append(tc('Unidad'),...['Incentivo (S/)','Cargo (S/)','Saldo (S/)','Incentivo (S/)','Cargo (S/)','Saldo (S/)','Periodos con incumplimiento (S'+p.n+')'].map(t=>tc(t)));$('sThRpf').replaceChildren(h1,h2);
-  const tb=$('sTbRpf');tb.replaceChildren();const V=(xs,k)=>xs.length?S0(sumK(xs,k)):'—';
-  ['G1','G2'].forEach(u=>{const a=dS.filter(x=>x.unidad===u),b=dMa.filter(x=>x.unidad===u),c=eSa.filter(x=>x.unidad===u&&x.incumplimiento!=null);row(tb,[u,V(a,'incentivo'),V(a,'cargo'),V(a,'transferido'),V(b,'incentivo'),V(b,'cargo'),V(b,'transferido'),c.length?String(c.filter(x=>x.incumplimiento>0).length):'—'],['h'])});
-  row(tb,['Total',V(dS,'incentivo'),V(dS,'cargo'),V(dS,'transferido'),V(dMa,'incentivo'),V(dMa,'cargo'),V(dMa,'transferido'),eSa.length?String(eSa.filter(x=>x.incumplimiento>0).length):'—'],['h']);tb.lastChild.style.fontWeight='700';
-  $('sHInc').textContent=`Incumplimientos e inconsistencias de la semana anterior (S${p.n}, ${dmy(p.ini).slice(0,5)} al ${dmy(p.fin).slice(0,5)}) · evaluación semanal del COES`;
-  const ti=$('sTbInc');ti.replaceChildren();const Ix=eSa.filter(x=>x.incumplimiento>0||x.inconsistencia>0).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:a.unidad<b.unidad?-1:1);
-  if(!Ix.length)row(ti,['','','',eSa.length?'Sin incumplimientos ni inconsistencias en la semana':'Sin evaluación semanal cargada','','',''],[0,0,0,'t']);
-  Ix.forEach(x=>row(ti,[dmy(x.fecha).slice(0,5),x.unidad,x.periodo,fmt(x.incumplimiento),fmt(x.inconsistencia),fmt(x.rpns),fmt(x.r2),x.observacion],[0,0,0,0,0,0,0,'t']));
-  $('sNetS').textContent=V(dS,'transferido');$('sNetM').textContent=V(dMa,'transferido');
-  $('sRpfNota').textContent='Incentivo, cargo y saldo salen de la liquidación mensual del COES, que se publica después de cerrar el mes. Los incumplimientos e inconsistencias salen de la evaluación semanal de RPF del COES (Post Operación), que se publica con retraso: por eso se muestra la semana anterior.';
+  // 5. Comercial: liquidación mensual del mes anterior (la del mes en curso aún no se publica) y evaluación de la semana anterior
+  const mk=w.fin.slice(0,7),pk=(()=>{const y=+mk.slice(0,4),n=+mk.slice(5,7);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`})();
+  liqDraw(pk,'sp','sRpfInfo','sMapa');
+  const eSa=rpfS.filter(x=>x.fecha>=p.ini&&x.fecha<=p.fin).map(x=>({...x,unidad:x.unidad.replace('HUANCHOR','G')}));
+  $('sHInc').textContent=`Semana anterior (S${p.n}, ${dmy(p.ini).slice(0,5)} al ${dmy(p.fin).slice(0,5)}) · evaluación semanal del COES`;
+  $('sSemAnt').replaceChildren(...['G1','G2'].flatMap(u=>{const c=eSa.filter(x=>x.unidad===u),n1=c.filter(x=>x.incumplimiento>0).length,n2=new Set(c.filter(x=>x.inconsistencia>0).map(x=>x.fecha)).size;
+    return [['Incumplimientos',n1,'periodos'],['Inconsistencias',n2,'días']].map(([t,n,un])=>{const d=document.createElement('div');d.className='card';
+      d.innerHTML=`<div class="l">${t} ${u}</div><div class="k"></div><div class="dl">${un} · S${p.n}</div>`;d.querySelector('.k').textContent=c.length?String(n):'—';return d})}));
+  $('sRpfNota').textContent='Incentivo, cargo y saldo salen de la liquidación mensual del COES, que se publica después de cerrar el mes: por eso se muestra el mes anterior. Los incumplimientos e inconsistencias salen de la evaluación semanal de RPF del COES (Post Operación), que se publica con retraso: por eso se muestra la semana anterior.';
 };
 $('selRS').onchange=rResSem;on('semanal',rResSem);
 
@@ -620,16 +616,16 @@ const PER={1:'Base',2:'Media',3:'Punta'};// P1/P2/P3 de la liquidación = Base/M
 const mesesRpf=[...new Set(rpf.map(x=>x.fecha.slice(0,7)))].sort().reverse();
 opts($('selRpf'),mesesRpf,k=>MESES[+k.slice(5,7)-1]+' '+k.slice(0,4));
 const sumK=(xs,k)=>d3.sum(xs,x=>x[k]||0),S0=v=>v==null?'—':d3.format(',.2f')(v);
-const rpfDraw=()=>{const mk=$('selRpf').value;if(!mk){$('rpfInfo').textContent='Sin liquidaciones de RPF cargadas.';return}
+const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk))){$(info).textContent=mk?`El COES aún no publica la liquidación de RPF de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)}.`:'Sin liquidaciones de RPF cargadas.';return}
   const d=rpf.filter(x=>x.fecha.startsWith(mk)),ant=rpf.filter(x=>x.fecha.startsWith(mesesRpf[mesesRpf.indexOf(mk)+1]||'-'));
   const prom=(xs,u)=>{const c=xs.filter(x=>x.unidad===u&&x.cumplimiento!=null);return c.length?d3.mean(c,x=>x.cumplimiento)*100:null};
   const inc=(xs,u)=>xs.filter(x=>x.unidad===u&&x.cumplimiento!=null&&x.cumplimiento<1).length;
-  $('rpfInfo').textContent=`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días · periodos base, media y punta`;
-  ['G1','G2'].forEach((u,i)=>{const n=i+1;$('pC'+n).textContent=P(prom(d,u));const el=$('pC'+n+'d');el.textContent=`${inc(d,u)} periodos con incumplimiento`;
+  $(info).textContent=`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días · periodos base, media y punta`;
+  ['G1','G2'].forEach((u,i)=>{const n=i+1;$(pre+'C'+n).textContent=P(prom(d,u));const el=$(pre+'C'+n+'d');el.textContent=`${inc(d,u)} periodos con incumplimiento`;
     if(ant.length){const a=prom(ant,u),b=prom(d,u);if(a!=null&&b!=null){const sp=document.createElement('span');sp.className=b>=a?'up':'down';sp.textContent=` · ${b>=a?'▲':'▼'} ${fmt1(Math.abs(b-a))} pts`;el.append(sp)}}});
-  $('pInc').textContent=S0(sumK(d,'incentivo'));$('pCar').textContent=S0(sumK(d,'cargo'));$('pNet').textContent=S0(sumK(d,'transferido'));
+  $(pre+'Inc').textContent=S0(sumK(d,'incentivo'));$(pre+'Car').textContent=S0(sumK(d,'cargo'));$(pre+'Net').textContent=S0(sumK(d,'transferido'));
   const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
-  $('pPos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
+  $(pre+'Pos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
   // mapa de cumplimiento: filas unidad-periodo, columnas días
   const dias=[...new Set(d.map(x=>x.fecha))].sort(),tb=document.createElement('table');tb.className='mapa';
   const hr=document.createElement('tr');hr.append(document.createElement('th'));dias.forEach(f=>{const th=document.createElement('th');th.textContent=+f.slice(8);hr.append(th)});tb.append(hr);
@@ -637,8 +633,9 @@ const rpfDraw=()=>{const mk=$('selRpf').value;if(!mk){$('rpfInfo').textContent='
     dias.forEach(f=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{},td=document.createElement('td'),c=x.cumplimiento;
       if(c==null)td.className='v';else{td.style.background=c>=1?'var(--ok-rpf)':c>0?'var(--warn-rpf)':'var(--bad)';if(c<1)td.textContent=fmt(c).replace('0.','.')}
       td.title=`${dmy(f)} · ${u} · ${PER[pp]}\nCumplimiento: ${c==null?'sin evaluación':fmt(c)}\nIncentivo: S/ ${S0(x.incentivo)} · Cargo: S/ ${S0(x.cargo)}`;r.append(td)});tb.append(r)}));
-  $('rpfMapa').replaceChildren(tb);
+  $(mapa).replaceChildren(tb);
 };
+const rpfDraw=()=>liqDraw($('selRpf').value,'p','rpfInfo','rpfMapa');
 
 const rpfCDraw=()=>{const mk=$('selRpfC').value;if(!mk)return;
   const d=rpf.filter(x=>x.fecha.startsWith(mk)),dias=[...new Set(d.map(x=>x.fecha))].sort();
