@@ -39,6 +39,10 @@ jobs:
         continue-on-error: true
         run: python scripts/coes_rpf.py
 
+      - name: Bajar evaluación semanal de RPF del COES
+        continue-on-error: true
+        run: python scripts/coes_rpf_semanal.py
+
       - name: Resumir CSV por segundo a minutos
         run: python scripts/resumir_segundo.py
 
