@@ -531,20 +531,40 @@ def main():
             for k in ('cmg_usd_mwh', 'h_operacion', 'h_mantenimiento', 'h_falla_ext', 'h_falla_int'):
                 if d.get(k) is None:
                     d[k] = x[k]
+    # Tabla mensual: real y SEIN = suma de los días del registro; proyectada y año anterior vienen del plan (datos/plan).
+    pl = json.loads((DATOS / 'plan' / 'plan_mensual.json').read_text(encoding='utf-8')) if (DATOS / 'plan' / 'plan_mensual.json').exists() else None
     rows = []
-    if mensual:
+    if pl:
+        an = str(pl['anio'])
+        rows, acu_r, acu_p = [], 0, 0
+        for i, m in enumerate(pl['meses']):
+            ds = [x for x in diario.values() if x['fecha'][:7] == f'{an}-{i + 1:02d}' and x.get('total_mwh') is not None]
+            ult = max((x['fecha'] for x in ds if x['total_mwh'] > 0), default='')  # días futuros del mes en curso vienen en 0
+            ds = [x for x in ds if x['fecha'] <= ult]
+            real = sum(x['total_mwh'] for x in ds) / 1000 if ds else None
+            sein = sum(x.get('sanmateo_mwh') or 0 for x in ds) / 1000 if ds else None
+            proy = pl['proy_gwh'][i]
+            pp = proy * len(ds) / calendar.monthrange(pl['anio'], i + 1)[1] if proy and ds else None  # proyectada a los días transcurridos
+            if real is not None and pp:
+                acu_r, acu_p = acu_r + real, acu_p + pp
+            rows.append({'mes': m, 'real_gwh': r(real, 3), 'proy_gwh': proy, 'anterior_gwh': pl['anterior_gwh'][i],
+                         'sein_gwh': r(sein, 3), 'gen_proy_pct': r(real / pp * 100, 2) if real is not None and pp else None})
+        rows.append({'mes': 'TOTAL', 'real_gwh': None, 'proy_gwh': None, 'anterior_gwh': None, 'sein_gwh': None,
+                     'gen_proy_pct': r(acu_r / acu_p * 100, 2) if acu_p else None})
+    elif mensual:
         rows = [{'mes': m, 'real_gwh': a, 'proy_gwh': b, 'anterior_gwh': c, 'sein_gwh': d, 'gen_proy_pct': e}
                 for m, a, b, c, d, e in zip(mensual['meses'] + ['TOTAL'], mensual['real_gwh'] + [None], mensual['proy_gwh'] + [None],
                                             mensual['anterior_gwh'] + [None], mensual['sein_gwh'] + [None], mensual['gen_proy_pct'])]
     w('mensual.json', rows)
     # Proyectada diaria = proyección del mes (tabla Producción mensual del registro diario) / días del mes.
     # No se usa la fila "Energía PROYECTADA" del resumen semanal: en DICIEMBRE 2026 divide entre 30.
-    if mensual:
-        for i, gwh in enumerate(mensual['proy_gwh']):
+    pm = {'anio': pl['anio'], 'proy_gwh': pl['proy_gwh']} if pl else mensual
+    if pm:
+        for i, gwh in enumerate(pm['proy_gwh']):
             if gwh:
-                dias_mes = calendar.monthrange(mensual['anio'], i + 1)[1]
+                dias_mes = calendar.monthrange(pm['anio'], i + 1)[1]
                 for d in range(1, dias_mes + 1):
-                    f = f"{mensual['anio']}-{i + 1:02d}-{d:02d}"
+                    f = f"{pm['anio']}-{i + 1:02d}-{d:02d}"
                     diario.setdefault(f, {'fecha': f})['proy_mwh'] = r(gwh * 1000 / dias_mes, 2)
     w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
     w('registro_dias.json', sorted(dias_reg.values(), key=lambda x: x['fecha']))
