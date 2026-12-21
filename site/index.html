@@ -390,6 +390,7 @@ const hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});
 const ok=f=>f<hoy;
 const fechas=[...new Set([...reg.map(x=>x.fecha),...dia.filter(x=>x.g1_mwh!=null).map(x=>x.fecha),...seg.map(x=>x.fecha)])].filter(ok).sort().reverse();
 opts($('selDia'),fechas,dmy);
+{const cd=new Set([...reg.map(x=>x.fecha),...dia.filter(x=>(x.g1_mwh||0)+(x.g2_mwh||0)>0).map(x=>x.fecha)]),d0=fechas.find(f=>cd.has(f));if(d0)$('selDia').value=d0}
 
 // ---------------- Resumen operacional
 const H=[2,4,8,10,12,14,16,18,20,22,24];
@@ -436,8 +437,8 @@ const rDiario=()=>{
    ['Energía diaria [MWh]',R.g1_mwh??D.g1_mwh,R.g2_mwh??D.g2_mwh,R.total_mwh??D.total_mwh,T],
    ['Energía en bornes acumulada [MWh]',R.acum_g1_mwh,R.acum_g2_mwh,R.acum_total_mwh,T],
    ['Disponibilidad diaria',R.disp_g1_pct,R.disp_g2_pct,null,P],
-   ['Horas de operación',...(R.h_operacion||[]),null,T],
-   ['Horas de mantenimiento',...(R.h_mantenimiento||[]),null,T],
+   ['Horas de operación',...(R.h_operacion||[null,null]),null,T],
+   ['Horas de mantenimiento',...(R.h_mantenimiento||[null,null]),null,T],
    ['Horas de falla (externa + interna)',...[0,1].map(i=>R.h_falla_ext||R.h_falla_int?((R.h_falla_ext||[])[i]||0)+((R.h_falla_int||[])[i]||0):null),null,T]].forEach(([n,a,b,c,F])=>row(tb,[n,F(a),F(b),c==null?'':F(c)],['h']));
   $('rFpD').textContent=P(R.fp_dia_pct??D.fp_pct);$('rGP').textContent=P(R.gen_proy_dia_pct??(D.total_mwh!=null&&D.proy_mwh?D.total_mwh/D.proy_mwh*100:null));$('rSm').textContent=T(D.sanmateo_mwh);
   $('rCmg').textContent=T(R.cmg_usd_mwh??(cmg.find(x=>x.fecha===f)||{}).usd_mwh);
