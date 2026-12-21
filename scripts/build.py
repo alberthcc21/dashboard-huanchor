@@ -567,6 +567,8 @@ def main():
                     f = f"{pm['anio']}-{i + 1:02d}-{d:02d}"
                     diario.setdefault(f, {'fecha': f})['proy_mwh'] = r(gwh * 1000 / dias_mes, 2)
     w('diario.json', sorted(diario.values(), key=lambda x: x['fecha']))
+    ll = DATOS / 'plan' / 'eventos_lluvia.json'  # eventos de lluvia intensa: se anotan a mano, se marcan en el gráfico de caudal
+    w('lluvias.json', json.loads(ll.read_text(encoding='utf-8')) if ll.exists() else [])
     w('registro_dias.json', sorted(dias_reg.values(), key=lambda x: x['fecha']))
     w('eventos.json', sorted(eventos, key=lambda e: e['fecha'], reverse=True))
 
