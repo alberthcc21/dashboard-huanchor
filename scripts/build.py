@@ -458,6 +458,13 @@ def leer_gerencia(p):
         nombre = f'{sem or "x"}_{i + 1}.jpg'
         (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
         foto = Image.open(io.BytesIO(img._data())).convert('RGB')
+        # quita franjas negras de los bordes: columnas y filas con menos de 5 % de píxeles claros
+        w, h = foto.size
+        m = foto.convert('L').point(lambda v: 255 if v > 12 else 0)
+        cx = m.resize((w, 1), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
+        cy = m.resize((1, h), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
+        if cx and cy:
+            foto = foto.crop((cx[0], cy[1], cx[2], cy[3]))
         foto.thumbnail((1200, 1200))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
         foto.save(OUT / 'evidencias' / nombre, quality=80)
         ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': str(ws.cell(fila, 4).value or '').strip()})
