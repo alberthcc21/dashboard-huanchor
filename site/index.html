@@ -50,7 +50,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 :root{--ok-rpf:#2e9e6a;--warn-rpf:#f0a020}[data-theme=oscuro]{--ok-rpf:#3fbf85;--warn-rpf:#ffb84d}
 .mapa{border-collapse:separate;border-spacing:2px;font-size:11px}.mapa td,.mapa th{padding:0;border:0;text-align:center;min-width:22px;height:24px}.mapa th{font-weight:500;color:var(--muted);background:transparent;position:static}.mapa th.r{text-align:right;padding-right:6px;white-space:nowrap}.mapa td{border-radius:4px;color:#fff;font-weight:600;cursor:default}.mapa td.v{background:var(--grid)}.yo td{font-weight:700;color:var(--acc)}
 .lgm{table-layout:fixed;width:100%;margin-top:2px}.lgm td{text-align:center;padding:4px 0;font-size:12px}.lgm td:first-child{width:170px;text-align:left}.lgm td:last-child{width:44px}@media (max-width:759px){.lgm{display:none}}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;display:block}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -165,15 +165,15 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Total horas hombre trabajadas</h3><div class="ch" id="sHH"></div></div>
 <div class="card"><h3>Indicadores reactivos de SST</h3><div class="ch" id="sIdx"></div></div>
 </div>
-<div class="kpis" style="margin-top:12px">
-<div class="card"><div class="l">Índice de frecuencia</div><div class="k" id="sFrec">—</div><div class="dl" id="sIdxM"></div></div>
-<div class="card"><div class="l">Índice de severidad</div><div class="k" id="sSev">—</div></div>
-<div class="card"><div class="l">Índice de accidentabilidad</div><div class="k" id="sAcc">—</div></div>
+<div class="kpis cmp" style="margin-top:12px">
+<div class="card"><div class="l">Índice de frecuencia <span id="sIdxM"></span></div><div class="k" id="sFrec">—</div></div>
+<div class="card"><div class="l">Índice de severidad <span id="sIdxM2"></span></div><div class="k" id="sSev">—</div></div>
+<div class="card"><div class="l">Índice de accidentabilidad <span id="sIdxM3"></span></div><div class="k" id="sAcc">—</div></div>
 </div>
 <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
-<div class="card"><h3>Actividades SST</h3><ul id="sSST"></ul></div>
-<div class="card"><h3>Actividades MA</h3><ul id="sMA"></ul></div>
-<div class="card"><h3>Actividades RS</h3><ul id="sRS"></ul></div>
+<div class="card"><h3>Actividades SST</h3><table class="act" id="sSST"></table></div>
+<div class="card"><h3>Actividades MA</h3><table class="act" id="sMA"></table></div>
+<div class="card"><h3>Actividades RS</h3><table class="act" id="sRS"></table></div>
 </div>
 <h2 class="blk">2. Producción de energía eléctrica</h2>
 <div class="kpis">
@@ -182,7 +182,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><div class="l">Factor de planta de la semana</div><div class="k" id="sFp">—</div></div>
 <div class="card"><div class="l">Proyección del año completo (GWh)</div><div class="k" id="sProyA">—</div></div>
 </div>
-<div class="card" style="margin-top:12px"><h3>Generada en el año vs proyectada a la fecha (GWh)</h3><div class="hb" id="sAnioG"></div></div>
+<div class="card" style="margin-top:12px"><h3>Esperado anual, real y esperado (GWh)</h3><div class="hb" id="sAnioG"></div></div>
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real y proyectada (GWh)</h3><div class="ch" id="sMes"></div><table class="lgm" id="lgSMes"></table></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="sThMes"></thead><tbody id="sTbMes"></tbody></table></div></div>
 <h2 class="blk">3. Hidrología</h2>
@@ -197,14 +197,19 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <h2 class="blk">4. Mantenimientos y eventos relevantes</h2>
 <p class="sub" id="sFotosInfo"></p>
 <div class="gal" id="sFotos"></div>
+<dialog id="lb" aria-label="Foto ampliada"><button aria-label="Cerrar" onclick="this.parentNode.close()">×</button><img alt=""><p></p></dialog>
 <h2 class="blk">5. Reporte comercial · RPF (PR-21)</h2>
 <p class="sub" id="sRpfInfo"></p>
 <div class="kpis k6">
 <div class="card"><div class="l">Cumplimiento promedio G1</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
 <div class="card"><div class="l">Cumplimiento promedio G2</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
-<div class="card"><div class="l">Incentivo al cumplimiento (S/)</div><div class="k" id="spInc">—</div></div>
-<div class="card"><div class="l">Cargo por incumplimiento (S/)</div><div class="k" id="spCar">—</div></div>
-<div class="card"><div class="l">Saldo neto del mes (S/)</div><div class="k" id="spNet">—</div></div>
+<div class="card"><div class="l">Incentivo al cumplimiento G1 (S/)</div><div class="k" id="spInc1">—</div></div>
+<div class="card"><div class="l">Incentivo al cumplimiento G2 (S/)</div><div class="k" id="spInc2">—</div></div>
+<div class="card"><div class="l">Cargo por incumplimiento G1 (S/)</div><div class="k" id="spCar1">—</div></div>
+<div class="card"><div class="l">Cargo por incumplimiento G2 (S/)</div><div class="k" id="spCar2">—</div></div>
+<div class="card"><div class="l">Saldo neto G1 (S/)</div><div class="k" id="spNet1">—</div></div>
+<div class="card"><div class="l">Saldo neto G2 (S/)</div><div class="k" id="spNet2">—</div></div>
+<div class="card"><div class="l">Saldo neto total (S/)</div><div class="k" id="spNet">—</div></div>
 <div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
 </div>
 <div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapa"></div></div>
@@ -545,7 +550,9 @@ await cargarDia();
 // ---------------- Resumen semanal (estructura del informe semanal GEN-PRO-01-R11)
 const ger=await fetch('data/gerencia.json?v='+Date.now()).then(r=>r.ok?r.json():{meses:[],reportes:[]}).catch(()=>({meses:[],reportes:[]}));
 opts($('selRS'),semanas,i=>`S${semanaCoes(i).n} · ${dmy(i).slice(0,5)} al ${dmy(addD(i,6)).slice(0,5)}/${addD(i,6).slice(0,4)}`);
-const lista=(el,xs)=>{el.replaceChildren(...(xs.length?xs:[{actividad:'Sin actividades registradas',estado:''}]).map(x=>Object.assign(document.createElement('li'),{textContent:(x.fecha?x.fecha+' · ':'')+x.actividad+(x.estado?' — '+x.estado:'')})))};
+const lista=(el,xs)=>{const tr=(c,t)=>{const r=document.createElement('tr');c.forEach(x=>r.append(Object.assign(document.createElement(t),{textContent:x})));return r};
+  el.replaceChildren(tr(['Actividad','Estado'],'th'),...(xs.length?xs:[{actividad:'Sin actividades registradas',estado:''}]).map(x=>tr([(x.fecha?x.fecha+' · ':'')+x.actividad,x.estado||''],'td')))};
+$('lb').onclick=e=>{if(e.target.tagName!=='BUTTON')e.currentTarget.close()};
 const rResSem=()=>{
   const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7)),rep0=ger.reportes.find(x=>x.semana===w.n);
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
@@ -553,14 +560,14 @@ const rResSem=()=>{
   const M=ger.meses.filter(m=>m.hh_total!=null&&m.mes<=w.fin.slice(0,7)),ml=m=>MESES[+m.mes.slice(5)-1].slice(0,3)+'-'+m.mes.slice(2,4);
   xy($('sHH'),{kind:'bar',stack:true,labels:M.map(ml),series:[{name:'Huanchor',vals:M.map(m=>m.hh_huanchor)},{name:'Contratistas',vals:M.map(m=>m.hh_contratistas)},{name:'Total',vals:M.map(m=>m.hh_total),line:true,hide:true,color:'var(--bad)'}],unit:'HH',l:56,tw:44,aria:'Horas hombre trabajadas por mes'});
   const I=M.filter(m=>m.frecuencia!=null);
-  xy($('sIdx'),{kind:'bar',h:170,labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
-  const u=I[I.length-1]||{};$('sFrec').textContent=T(u.frecuencia);$('sSev').textContent=T(u.severidad);$('sAcc').textContent=T(u.accidentabilidad);$('sIdxM').textContent=u.mes?ml(u):'';
+  xy($('sIdx'),{kind:'bar',labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
+  const u=I[I.length-1]||{};$('sFrec').textContent=T(u.frecuencia);$('sSev').textContent=T(u.severidad);$('sAcc').textContent=T(u.accidentabilidad);['sIdxM','sIdxM2','sIdxM3'].forEach(i=>$(i).textContent=u.mes?'('+ml(u)+')':'');
   lista($('sSST'),rep0?rep0.actividades.sst:[]);lista($('sMA'),rep0?rep0.actividades.ma:[]);lista($('sRS'),rep0?rep0.actividades.rs:[]);
   // 2. Producción
   $('sGen').textContent=T(w.gen);$('sSm').textContent=T(w.sm);$('sFp').textContent=P(w.fp);delta($('sGenD'),w.dias?w.gen/w.dias:null,p.dias?p.gen/p.dias:null,{ref:'S'+p.n+(w.cerrada?'':' (prom. diario)')});
   const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mes.filter(x=>x.mes!=='TOTAL'),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
   const gA=d3.sum(yD,x=>x.total_mwh)/1000,pA=d3.sum(yD,x=>x.proy_mwh||0)/1000;
-  hbar($('sAnioG'),[{n:'Generada en el año',v:gA,c:'var(--c1)'},{n:'Proyectada a la fecha',v:pA||null,c:'var(--c2)'}],gA&&pA?`${P(gA/pA*100)} de lo proyectado a la fecha`:'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
+  const pY=anioMes?d3.sum(ms,x=>x.proy_gwh||0):null;hbar($('sAnioG'),[{n:'Esperado anual',v:pY||null,c:'var(--c3,var(--muted))'},{n:'Real',v:gA,c:'var(--c1)'},{n:'Esperado',v:pA||null,c:'var(--c2)'}],gA&&pA?`Real: ${P(gA/pA*100)} de lo esperado a la fecha`+(pY?` · ${P(gA/pY*100)} del esperado anual`:''):'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
   xy($('sMes'),{kind:'bar',labels:ms.map(x=>x.mes),series:[{name:'Real',vals:ms.map(x=>x.real_gwh)},{name:'Proyectada',vals:ms.map(x=>x.proy_gwh)},serieFp(ms)],unit:'GWh',l:LM(),nolegend:true,aria:'Energía mensual'});leyMes('lgSMes',ms);
   const th=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>th.append(Object.assign(document.createElement('th'),{textContent:t})));$('sThMes').replaceChildren(th);
   const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
@@ -572,7 +579,7 @@ const rResSem=()=>{
   xy($('sCau'),{kind:'line',labels:d14.map(f=>dmy(f).slice(0,5)),series:[{name:'Q bocatoma',vals:d14.map(f=>ok(f)?(cau.find(x=>x.fecha===f)||{}).q_bocatoma??null:null)}],unit:'m³/s',tw:44,aria:'Caudal en bocatoma'});
   // 4. Mantenimientos y eventos
   const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
-  $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:(x.fecha?x.fecha+' · ':'')+x.comentario}));return f}));
+  $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';i.onclick=()=>{const d=$('lb');d.querySelector('img').src=i.src;d.querySelector('p').textContent=(x.fecha?x.fecha+' · ':'')+x.comentario;d.showModal()};f.append(i,Object.assign(document.createElement('figcaption'),{textContent:(x.fecha?x.fecha+' · ':'')+x.comentario}));return f}));
   // 5. Comercial: liquidación mensual del mes anterior (la del mes en curso aún no se publica) y evaluación de la semana anterior
   const mk=w.fin.slice(0,7),pk=(()=>{const y=+mk.slice(0,4),n=+mk.slice(5,7);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`})();
   liqDraw(pk,'sp','sRpfInfo','sMapa');
@@ -623,7 +630,8 @@ const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk)))
   $(info).textContent=`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días · periodos base, media y punta`;
   ['G1','G2'].forEach((u,i)=>{const n=i+1;$(pre+'C'+n).textContent=P(prom(d,u));const el=$(pre+'C'+n+'d');el.textContent=`${inc(d,u)} periodos con incumplimiento`;
     if(ant.length){const a=prom(ant,u),b=prom(d,u);if(a!=null&&b!=null){const sp=document.createElement('span');sp.className=b>=a?'up':'down';sp.textContent=` · ${b>=a?'▲':'▼'} ${fmt1(Math.abs(b-a))} pts`;el.append(sp)}}});
-  $(pre+'Inc').textContent=S0(sumK(d,'incentivo'));$(pre+'Car').textContent=S0(sumK(d,'cargo'));$(pre+'Net').textContent=S0(sumK(d,'transferido'));
+  const st=(id,v)=>{const e=$(id);if(e)e.textContent=v};st(pre+'Inc',S0(sumK(d,'incentivo')));st(pre+'Car',S0(sumK(d,'cargo')));st(pre+'Net',S0(sumK(d,'transferido')));
+  ['G1','G2'].forEach((u,i)=>{const x=d.filter(y=>y.unidad===u);st(pre+'Inc'+(i+1),S0(sumK(x,'incentivo')));st(pre+'Car'+(i+1),S0(sumK(x,'cargo')));st(pre+'Net'+(i+1),S0(sumK(x,'transferido')))});
   const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
   $(pre+'Pos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
   // mapa de cumplimiento: filas unidad-periodo, columnas días
