@@ -50,7 +50,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 :root{--ok-rpf:#2e9e6a;--warn-rpf:#f0a020}[data-theme=oscuro]{--ok-rpf:#3fbf85;--warn-rpf:#ffb84d}
 .mapa{border-collapse:separate;border-spacing:2px;font-size:11px}.mapa td,.mapa th{padding:0;border:0;text-align:center;min-width:22px;height:24px}.mapa th{font-weight:500;color:var(--muted);background:transparent;position:static}.mapa th.r{text-align:right;padding-right:6px;white-space:nowrap}.mapa td{border-radius:4px;color:#fff;font-weight:600;cursor:default}.mapa td.v{background:var(--grid)}.yo td{font-weight:700;color:var(--acc)}
 .lgm{table-layout:fixed;width:100%;margin-top:2px}.lgm td{text-align:center;padding:4px 0;font-size:12px}.lgm td:first-child{width:170px;text-align:left}.lgm td:last-child{width:44px}@media (max-width:759px){.lgm{display:none}}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px;white-space:nowrap}.cmp .dl{margin:0;display:inline;white-space:nowrap}.cmp .l{line-height:1.25}.rpfg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.rpfg .card{padding:10px 14px}.rpfg .k{font-size:22px}@media(max-width:900px){.rpfg{grid-template-columns:repeat(2,minmax(0,1fr))}}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px;white-space:nowrap}.cmp .dl{margin:2px 0 0;display:block;white-space:nowrap}.cmp .l{line-height:1.25}.rpfg{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));gap:10px}.rpfg .u{display:flex;align-items:center;justify-content:center;background:var(--navy);color:#fff;border-radius:12px;font-weight:700;font-size:15px}[data-theme=oscuro] .rpfg .u{background:var(--c1);color:#0b1020}.rpfg .l{min-height:2.5em;line-height:1.25}.rpfg .card{padding:10px 14px}.rpfg .k{font-size:22px}@media(max-width:900px){.rpfg{grid-template-columns:repeat(2,minmax(0,1fr))}.rpfg .u{grid-column:1/-1;padding:4px}}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -185,7 +185,37 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card" style="margin-top:12px"><h3>Esperado anual, real y esperado (GWh)</h3><div class="hb" id="sAnioG"></div></div>
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real y proyectada (GWh)</h3><div class="ch" id="sMes"></div><table class="lgm" id="lgSMes"></table></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="sThMes"></thead><tbody id="sTbMes"></tbody></table></div></div>
-<h2 class="blk">3. Hidrología</h2>
+<h2 class="blk">3. RPF (PR-21)</h2>
+<h3 class="sub4" id="sHInc" style="margin:0 0 6px"></h3>
+<div class="kpis k6" id="sSemAnt"></div>
+<h3 class="sub4" id="sHMes" style="margin:14px 0 6px"></h3>
+<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapaMes"></div></div>
+<h3 class="sub4" id="sRpfInfo" style="margin:14px 0 6px"></h3>
+<div class="rpfg">
+<div class="u">G1</div>
+<div class="card"><div class="l">Cumplimiento promedio</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
+<div class="card"><div class="l">Periodos con incumplimiento</div><div class="k" id="spP1">—</div></div>
+<div class="card"><div class="l">Incentivo (S/)</div><div class="k" id="spInc1">—</div></div>
+<div class="card"><div class="l">Cargo (S/)</div><div class="k" id="spCar1">—</div></div>
+<div class="card"><div class="l">Saldo neto (S/)</div><div class="k" id="spNet1">—</div></div>
+<div class="u">G2</div>
+<div class="card"><div class="l">Cumplimiento promedio</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
+<div class="card"><div class="l">Periodos con incumplimiento</div><div class="k" id="spP2">—</div></div>
+<div class="card"><div class="l">Incentivo (S/)</div><div class="k" id="spInc2">—</div></div>
+<div class="card"><div class="l">Cargo (S/)</div><div class="k" id="spCar2">—</div></div>
+<div class="card"><div class="l">Saldo neto (S/)</div><div class="k" id="spNet2">—</div></div>
+</div>
+<div class="kpis cmp" style="margin-top:10px">
+<div class="card"><div class="l">Saldo neto total (S/)</div><div class="k" id="spNet">—</div></div>
+<div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapa"></div></div>
+<p class="sub" id="sRpfNota" style="margin-top:14px"></p>
+<h2 class="blk">4. Mantenimientos y eventos relevantes</h2>
+<p class="sub" id="sFotosInfo"></p>
+<div class="gal" id="sFotos"></div>
+<dialog id="lb" aria-label="Foto ampliada"><button aria-label="Cerrar" onclick="this.parentNode.close()">×</button><img alt=""><p></p></dialog>
+<h2 class="blk">5. Hidrología</h2>
 <div class="kpis cmp">
 <div class="card"><div class="l">Caudal Rímac promedio (m³/s) <span class="dl" id="sQD"></span></div><div class="k" id="sQ">—</div></div>
 <div class="card"><div class="l">Volumen útil Yuracmayo (MMC) <span class="dl" id="sYuraD"></span></div><div class="k" id="sYura">—</div></div>
@@ -194,32 +224,6 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Volumen de la represa Yuracmayo por semana (MMC)</h3><div class="ch" id="sYuraG"></div></div>
 <div class="card"><h3>Caudal promedio en bocatoma, semana y semana anterior (m³/s)</h3><div class="ch" id="sCau"></div></div>
 </div>
-<h2 class="blk">4. Mantenimientos y eventos relevantes</h2>
-<p class="sub" id="sFotosInfo"></p>
-<div class="gal" id="sFotos"></div>
-<dialog id="lb" aria-label="Foto ampliada"><button aria-label="Cerrar" onclick="this.parentNode.close()">×</button><img alt=""><p></p></dialog>
-<h2 class="blk">5. RPF (PR-21)</h2>
-<h3 class="sub4" id="sHInc" style="margin:0 0 6px"></h3>
-<div class="kpis k6" id="sSemAnt"></div>
-<h3 class="sub4" id="sRpfInfo" style="margin:14px 0 6px"></h3>
-<div class="rpfg">
-<div class="card"><div class="l">G1 · Cumplimiento promedio</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
-<div class="card"><div class="l">G1 · Periodos con incumplimiento</div><div class="k" id="spP1">—</div></div>
-<div class="card"><div class="l">G1 · Incentivo (S/)</div><div class="k" id="spInc1">—</div></div>
-<div class="card"><div class="l">G1 · Cargo (S/)</div><div class="k" id="spCar1">—</div></div>
-<div class="card"><div class="l">G1 · Saldo neto (S/)</div><div class="k" id="spNet1">—</div></div>
-<div class="card"><div class="l">G2 · Cumplimiento promedio</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
-<div class="card"><div class="l">G2 · Periodos con incumplimiento</div><div class="k" id="spP2">—</div></div>
-<div class="card"><div class="l">G2 · Incentivo (S/)</div><div class="k" id="spInc2">—</div></div>
-<div class="card"><div class="l">G2 · Cargo (S/)</div><div class="k" id="spCar2">—</div></div>
-<div class="card"><div class="l">G2 · Saldo neto (S/)</div><div class="k" id="spNet2">—</div></div>
-</div>
-<div class="kpis cmp" style="margin-top:10px">
-<div class="card"><div class="l">Saldo neto total (S/)</div><div class="k" id="spNet">—</div></div>
-<div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
-</div>
-<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapa"></div></div>
-<p class="sub" id="sRpfNota" style="margin-top:14px"></p>
 </section>
 
 <section id="comercial" class="tab" hidden>
@@ -588,6 +592,10 @@ const rResSem=()=>{
   // 5. Comercial: liquidación mensual del mes anterior (la del mes en curso aún no se publica) y evaluación de la semana anterior
   const mk=w.fin.slice(0,7),pk=(()=>{const y=+mk.slice(0,4),n=+mk.slice(5,7);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`})();
   liqDraw(pk,'sp','sRpfInfo','sMapa');
+  {const m0=new Date(w.ini+'T12:00:00');m0.setDate(m0.getDate()+3);const ym=m0.toISOString().slice(0,7),nd=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),dias=Array.from({length:nd},(_,i)=>`${ym}-${String(i+1).padStart(2,'0')}`),
+    ev=rpfS.filter(x=>x.fecha.startsWith(ym)).map(x=>({...x,unidad:x.unidad.replace('HUANCHOR','G')}));
+    $('sHMes').textContent=`Cumplimiento de ${MESES[+ym.slice(5,7)-1]} ${ym.slice(0,4)} · evaluación semanal del COES (gris: aún sin datos)`;
+    $('sMapaMes').replaceChildren(mapaTabla(dias,(f,u,pp)=>{const x=ev.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===PER[pp]);return x?{c:x.rpns==null||x.rpns===''?null:Math.max(0,1-x.rpns/100),t:x.observacion}:null}))}
   const eSa=rpfS.filter(x=>x.fecha>=p.ini&&x.fecha<=p.fin).map(x=>({...x,unidad:x.unidad.replace('HUANCHOR','G')}));
   $('sHInc').textContent=`Semana anterior (S${p.n}, ${dmy(p.ini).slice(0,5)} al ${dmy(p.fin).slice(0,5)}) · evaluación semanal del COES`;
   $('sSemAnt').replaceChildren(...['G1','G2'].flatMap(u=>{const c=eSa.filter(x=>x.unidad===u),n1=c.filter(x=>x.incumplimiento>0).length,n2=new Set(c.filter(x=>x.inconsistencia>0).map(x=>x.fecha)).size;
@@ -628,6 +636,12 @@ const PER={1:'Base',2:'Media',3:'Punta'};// P1/P2/P3 de la liquidación = Base/M
 const mesesRpf=[...new Set(rpf.map(x=>x.fecha.slice(0,7)))].sort().reverse();
 opts($('selRpf'),mesesRpf,k=>MESES[+k.slice(5,7)-1]+' '+k.slice(0,4));
 const sumK=(xs,k)=>d3.sum(xs,x=>x[k]||0),S0=v=>v==null?'—':d3.format(',.2f')(v);
+// Mapa de cumplimiento (unidad-periodo x día); get(fecha,unidad,periodo) -> {c:cumplimiento|null, t:texto extra}. Sin dato = gris
+const mapaTabla=(dias,get)=>{const tb=document.createElement('table');tb.className='mapa',hr=document.createElement('tr');hr.append(document.createElement('th'));dias.forEach(f=>{const th=document.createElement('th');th.textContent=+f.slice(8);hr.append(th)});tb.append(hr);
+  ['G1','G2'].forEach(u=>[1,2,3].forEach(pp=>{const r=document.createElement('tr'),th=document.createElement('th');th.className='r';th.textContent=`${u} · ${PER[pp]}`;r.append(th);
+    dias.forEach(f=>{const x=get(f,u,pp)||{},c=x.c,td=document.createElement('td');
+      if(c==null)td.className='v';else{td.style.background=c>=1?'var(--ok-rpf)':c>0?'var(--warn-rpf)':'var(--bad)';if(c<1)td.textContent=fmt(c).replace('0.','.')}
+      td.title=`${dmy(f)} · ${u} · ${PER[pp]}\nCumplimiento: ${c==null?'sin evaluación':fmt(c)}${x.t?'\n'+x.t:''}`;r.append(td)});tb.append(r)}));return tb};
 const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk))){$(info).textContent=mk?`El COES aún no publica la liquidación de RPF de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)}.`:'Sin liquidaciones de RPF cargadas.';return}
   const d=rpf.filter(x=>x.fecha.startsWith(mk)),ant=rpf.filter(x=>x.fecha.startsWith(mesesRpf[mesesRpf.indexOf(mk)+1]||'-'));
   const prom=(xs,u)=>{const c=xs.filter(x=>x.unidad===u&&x.cumplimiento!=null);return c.length?d3.mean(c,x=>x.cumplimiento)*100:null};
@@ -640,13 +654,8 @@ const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk)))
   const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
   $(pre+'Pos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
   // mapa de cumplimiento: filas unidad-periodo, columnas días
-  const dias=[...new Set(d.map(x=>x.fecha))].sort(),tb=document.createElement('table');tb.className='mapa';
-  const hr=document.createElement('tr');hr.append(document.createElement('th'));dias.forEach(f=>{const th=document.createElement('th');th.textContent=+f.slice(8);hr.append(th)});tb.append(hr);
-  ['G1','G2'].forEach(u=>[1,2,3].forEach(pp=>{const r=document.createElement('tr'),th=document.createElement('th');th.className='r';th.textContent=`${u} · ${PER[pp]}`;r.append(th);
-    dias.forEach(f=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{},td=document.createElement('td'),c=x.cumplimiento;
-      if(c==null)td.className='v';else{td.style.background=c>=1?'var(--ok-rpf)':c>0?'var(--warn-rpf)':'var(--bad)';if(c<1)td.textContent=fmt(c).replace('0.','.')}
-      td.title=`${dmy(f)} · ${u} · ${PER[pp]}\nCumplimiento: ${c==null?'sin evaluación':fmt(c)}\nIncentivo: S/ ${S0(x.incentivo)} · Cargo: S/ ${S0(x.cargo)}`;r.append(td)});tb.append(r)}));
-  $(mapa).replaceChildren(tb);
+  $(mapa).replaceChildren(mapaTabla([...new Set(d.map(x=>x.fecha))].sort(),(f,u,pp)=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{};
+    return {c:x.cumplimiento,t:`Incentivo: S/ ${S0(x.incentivo)} · Cargo: S/ ${S0(x.cargo)}`}}));
 };
 const rpfDraw=()=>liqDraw($('selRpf').value,'p','rpfInfo','rpfMapa');
 
