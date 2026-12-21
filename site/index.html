@@ -204,6 +204,8 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><div class="l">Saldo neto total del mes (S/)</div><div class="k" id="sNetM">—</div></div>
 </div>
 <div class="card" style="margin-top:12px"><div class="tw"><table><thead id="sThRpf"></thead><tbody id="sTbRpf"></tbody></table></div></div>
+<h3 class="sub4" style="margin:14px 0 6px">Incumplimientos de la semana (evaluación semanal del COES)</h3>
+<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Unidad</th><th>Periodo</th><th>Incumplimiento</th><th>RPNS</th><th>R²</th><th style="text-align:left">Observación</th></tr></thead><tbody id="sTbInc"></tbody></table></div></div>
 <p class="sub" id="sRpfNota"></p>
 </section>
 
@@ -367,6 +369,7 @@ const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
 (async()=>{
 const [sem,dia,mes,par,tr,cau,cmg,rep,lim,ev,seg,meta,reg,yura,rpf,rpfE,rpfS,yd]=await Promise.all(['semanal','diario','mensual','parametros','trafos','caudales','cmg','cmg_reprog','limites','eventos','segundo_resumen','meta','registro_dias','yuracmayo','rpf','rpf_empresas','rpf_semanal','yuracmayo_diario'].map(n=>get(n+'.json')));
+rpf.forEach(x=>{x.unidad=x.unidad.replace('HUANCHOR','G')}); // en octubre el COES llama HUANCHOR1/2 a G1/G2
 const L=n=>(lim.find(x=>x.nombre.startsWith(n))||{}).valor;
 
 // El reporte es del día anterior: se ocultan los datos del día en curso (hora de Lima), que aún están incompletos
@@ -575,6 +578,9 @@ const rResSem=()=>{
   const tb=$('sTbRpf');tb.replaceChildren();const V=(xs,k)=>xs.length?S0(sumK(xs,k)):'—';
   ['G1','G2'].forEach(u=>{const a=dS.filter(x=>x.unidad===u),b=dM.filter(x=>x.unidad===u),c=eS.filter(x=>x.unidad===u&&x.incumplimiento!=null);row(tb,[u,V(a,'incentivo'),V(a,'cargo'),V(a,'transferido'),V(b,'incentivo'),V(b,'cargo'),V(b,'transferido'),c.length?String(c.filter(x=>x.incumplimiento>0).length):'—'],['h'])});
   row(tb,['Total',V(dS,'incentivo'),V(dS,'cargo'),V(dS,'transferido'),V(dM,'incentivo'),V(dM,'cargo'),V(dM,'transferido'),eS.length?String(eS.filter(x=>x.incumplimiento>0).length):'—'],['h']);tb.lastChild.style.fontWeight='700';
+  const ti=$('sTbInc');ti.replaceChildren();const Ix=eS.filter(x=>x.incumplimiento>0).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:a.unidad<b.unidad?-1:1);
+  if(!Ix.length)row(ti,['',  '','',eS.length?'Sin incumplimientos en la semana':'Sin evaluación semanal cargada','','',''],[0,0,0,'t']);
+  Ix.forEach(x=>row(ti,[dmy(x.fecha).slice(0,5),x.unidad,x.periodo,fmt(x.incumplimiento),fmt(x.rpns),fmt(x.r2),x.observacion],[0,0,0,0,0,0,'t']));
   $('sNetS').textContent=V(dS,'transferido');$('sNetM').textContent=V(dM,'transferido');
   $('sRpfNota').textContent='Incentivo, cargo y saldo salen de la liquidación mensual del COES, que se publica después de cerrar el mes. Los periodos con incumplimiento salen de la evaluación semanal de RPF del COES (Post Operación).';
 };
