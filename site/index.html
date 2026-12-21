@@ -50,7 +50,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 :root{--ok-rpf:#2e9e6a;--warn-rpf:#f0a020}[data-theme=oscuro]{--ok-rpf:#3fbf85;--warn-rpf:#ffb84d}
 .mapa{border-collapse:separate;border-spacing:2px;font-size:11px}.mapa td,.mapa th{padding:0;border:0;text-align:center;min-width:22px;height:24px}.mapa th{font-weight:500;color:var(--muted);background:transparent;position:static}.mapa th.r{text-align:right;padding-right:6px;white-space:nowrap}.mapa td{border-radius:4px;color:#fff;font-weight:600;cursor:default}.mapa td.v{background:var(--grid)}.yo td{font-weight:700;color:var(--acc)}
 .lgm{table-layout:fixed;width:100%;margin-top:2px}.lgm td{text-align:center;padding:4px 0;font-size:12px}.lgm td:first-child{width:170px;text-align:left}.lgm td:last-child{width:44px}@media (max-width:759px){.lgm{display:none}}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px;white-space:nowrap}.cmp .dl{margin:0;display:inline;white-space:nowrap}.cmp .l{line-height:1.25}.rpfg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.rpfg .card{padding:10px 14px}.rpfg .k{font-size:22px}@media(max-width:900px){.rpfg{grid-template-columns:repeat(2,minmax(0,1fr))}}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -176,8 +176,8 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><h3>Actividades RS</h3><table class="act" id="sRS"></table></div>
 </div>
 <h2 class="blk">2. Producción de energía eléctrica</h2>
-<div class="kpis">
-<div class="card"><div class="l">Energía generada en la semana (MWh)</div><div class="k" id="sGen">—</div><div class="dl" id="sGenD"></div></div>
+<div class="kpis cmp">
+<div class="card"><div class="l">Energía generada en la semana (MWh) <span class="dl" id="sGenD"></span></div><div class="k" id="sGen">—</div></div>
 <div class="card"><div class="l">Entregada en SE San Mateo (MWh)</div><div class="k" id="sSm">—</div></div>
 <div class="card"><div class="l">Factor de planta de la semana</div><div class="k" id="sFp">—</div></div>
 <div class="card"><div class="l">Proyección del año completo (GWh)</div><div class="k" id="sProyA">—</div></div>
@@ -186,9 +186,9 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real y proyectada (GWh)</h3><div class="ch" id="sMes"></div><table class="lgm" id="lgSMes"></table></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="sThMes"></thead><tbody id="sTbMes"></tbody></table></div></div>
 <h2 class="blk">3. Hidrología</h2>
-<div class="kpis">
-<div class="card"><div class="l">Caudal Rímac promedio (m³/s)</div><div class="k" id="sQ">—</div><div class="dl" id="sQD"></div></div>
-<div class="card"><div class="l">Volumen útil Yuracmayo (MMC)</div><div class="k" id="sYura">—</div><div class="dl" id="sYuraD"></div></div>
+<div class="kpis cmp">
+<div class="card"><div class="l">Caudal Rímac promedio (m³/s) <span class="dl" id="sQD"></span></div><div class="k" id="sQ">—</div></div>
+<div class="card"><div class="l">Volumen útil Yuracmayo (MMC) <span class="dl" id="sYuraD"></span></div><div class="k" id="sYura">—</div></div>
 </div>
 <div class="grid" style="margin-top:12px">
 <div class="card"><h3>Volumen de la represa Yuracmayo por semana (MMC)</h3><div class="ch" id="sYuraG"></div></div>
@@ -200,15 +200,19 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <dialog id="lb" aria-label="Foto ampliada"><button aria-label="Cerrar" onclick="this.parentNode.close()">×</button><img alt=""><p></p></dialog>
 <h2 class="blk">5. Reporte comercial · RPF (PR-21)</h2>
 <p class="sub" id="sRpfInfo"></p>
-<div class="kpis k6">
-<div class="card"><div class="l">Cumplimiento promedio G1</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
-<div class="card"><div class="l">Cumplimiento promedio G2</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
-<div class="card"><div class="l">Incentivo al cumplimiento G1 (S/)</div><div class="k" id="spInc1">—</div></div>
-<div class="card"><div class="l">Incentivo al cumplimiento G2 (S/)</div><div class="k" id="spInc2">—</div></div>
-<div class="card"><div class="l">Cargo por incumplimiento G1 (S/)</div><div class="k" id="spCar1">—</div></div>
-<div class="card"><div class="l">Cargo por incumplimiento G2 (S/)</div><div class="k" id="spCar2">—</div></div>
-<div class="card"><div class="l">Saldo neto G1 (S/)</div><div class="k" id="spNet1">—</div></div>
-<div class="card"><div class="l">Saldo neto G2 (S/)</div><div class="k" id="spNet2">—</div></div>
+<div class="rpfg">
+<div class="card"><div class="l">G1 · Cumplimiento promedio</div><div class="k" id="spC1">—</div><div class="dl" id="spC1d"></div></div>
+<div class="card"><div class="l">G1 · Periodos con incumplimiento</div><div class="k" id="spP1">—</div></div>
+<div class="card"><div class="l">G1 · Incentivo (S/)</div><div class="k" id="spInc1">—</div></div>
+<div class="card"><div class="l">G1 · Cargo (S/)</div><div class="k" id="spCar1">—</div></div>
+<div class="card"><div class="l">G1 · Saldo neto (S/)</div><div class="k" id="spNet1">—</div></div>
+<div class="card"><div class="l">G2 · Cumplimiento promedio</div><div class="k" id="spC2">—</div><div class="dl" id="spC2d"></div></div>
+<div class="card"><div class="l">G2 · Periodos con incumplimiento</div><div class="k" id="spP2">—</div></div>
+<div class="card"><div class="l">G2 · Incentivo (S/)</div><div class="k" id="spInc2">—</div></div>
+<div class="card"><div class="l">G2 · Cargo (S/)</div><div class="k" id="spCar2">—</div></div>
+<div class="card"><div class="l">G2 · Saldo neto (S/)</div><div class="k" id="spNet2">—</div></div>
+</div>
+<div class="kpis cmp" style="margin-top:10px">
 <div class="card"><div class="l">Saldo neto total (S/)</div><div class="k" id="spNet">—</div></div>
 <div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
 </div>
@@ -628,8 +632,8 @@ const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk)))
   const prom=(xs,u)=>{const c=xs.filter(x=>x.unidad===u&&x.cumplimiento!=null);return c.length?d3.mean(c,x=>x.cumplimiento)*100:null};
   const inc=(xs,u)=>xs.filter(x=>x.unidad===u&&x.cumplimiento!=null&&x.cumplimiento<1).length;
   $(info).textContent=`Liquidación de ${MESES[+mk.slice(5,7)-1]} ${mk.slice(0,4)} · ${new Set(d.map(x=>x.fecha)).size} días · periodos base, media y punta`;
-  ['G1','G2'].forEach((u,i)=>{const n=i+1;$(pre+'C'+n).textContent=P(prom(d,u));const el=$(pre+'C'+n+'d');el.textContent=`${inc(d,u)} periodos con incumplimiento`;
-    if(ant.length){const a=prom(ant,u),b=prom(d,u);if(a!=null&&b!=null){const sp=document.createElement('span');sp.className=b>=a?'up':'down';sp.textContent=` · ${b>=a?'▲':'▼'} ${fmt1(Math.abs(b-a))} pts`;el.append(sp)}}});
+  ['G1','G2'].forEach((u,i)=>{const n=i+1;$(pre+'C'+n).textContent=P(prom(d,u));const el=$(pre+'C'+n+'d'),solo=$(pre+'P'+n);if(solo)solo.textContent=String(inc(d,u));el.textContent=solo?'':`${inc(d,u)} periodos con incumplimiento`;
+    if(ant.length){const a=prom(ant,u),b=prom(d,u);if(a!=null&&b!=null){const sp=document.createElement('span');sp.className=b>=a?'up':'down';sp.textContent=`${solo?'':' · '}${b>=a?'▲':'▼'} ${fmt1(Math.abs(b-a))} pts vs mes anterior`;el.append(sp)}}});
   const st=(id,v)=>{const e=$(id);if(e)e.textContent=v};st(pre+'Inc',S0(sumK(d,'incentivo')));st(pre+'Car',S0(sumK(d,'cargo')));st(pre+'Net',S0(sumK(d,'transferido')));
   ['G1','G2'].forEach((u,i)=>{const x=d.filter(y=>y.unidad===u);st(pre+'Inc'+(i+1),S0(sumK(x,'incentivo')));st(pre+'Car'+(i+1),S0(sumK(x,'cargo')));st(pre+'Net'+(i+1),S0(sumK(x,'transferido')))});
   const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
