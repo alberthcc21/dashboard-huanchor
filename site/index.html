@@ -541,7 +541,7 @@ await cargarDia();
 // ---------------- Resumen semanal (estructura del informe semanal GEN-PRO-01-R11)
 const ger=await fetch('data/gerencia.json?v='+Date.now()).then(r=>r.ok?r.json():{meses:[],reportes:[]}).catch(()=>({meses:[],reportes:[]}));
 opts($('selRS'),semanas,i=>`S${semanaCoes(i).n} · ${dmy(i).slice(0,5)} al ${dmy(addD(i,6)).slice(0,5)}/${addD(i,6).slice(0,4)}`);
-const lista=(el,xs)=>{el.replaceChildren(...(xs.length?xs:[{actividad:'Sin actividades registradas',estado:''}]).map(x=>Object.assign(document.createElement('li'),{textContent:x.actividad+(x.estado?' — '+x.estado:'')})))};
+const lista=(el,xs)=>{el.replaceChildren(...(xs.length?xs:[{actividad:'Sin actividades registradas',estado:''}]).map(x=>Object.assign(document.createElement('li'),{textContent:(x.fecha?x.fecha+' · ':'')+x.actividad+(x.estado?' — '+x.estado:'')})))};
 const rResSem=()=>{
   const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7)),rep0=ger.reportes.find(x=>x.semana===w.n);
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
@@ -568,7 +568,7 @@ const rResSem=()=>{
   xy($('sCau'),{kind:'line',labels:d14.map(f=>dmy(f).slice(0,5)),series:[{name:'Q bocatoma',vals:d14.map(f=>ok(f)?(cau.find(x=>x.fecha===f)||{}).q_bocatoma??null:null)}],unit:'m³/s',tw:44,aria:'Caudal en bocatoma'});
   // 4. Mantenimientos y eventos
   const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
-  $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:x.comentario}));return f}));
+  $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';f.append(i,Object.assign(document.createElement('figcaption'),{textContent:(x.fecha?x.fecha+' · ':'')+x.comentario}));return f}));
   // 5. Comercial: dinero de la liquidación mensual del COES (por día) y cumplimiento de la evaluación semanal
   const uN=u=>u.replace('HUANCHOR','G'),mk=w.fin.slice(0,7),liq=rpf.map(x=>({...x,unidad:uN(x.unidad)})),dM=liq.filter(x=>x.fecha.startsWith(mk)),dS=liq.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin),eS=rpfS.filter(x=>x.fecha>=w.ini&&x.fecha<=w.fin);
   const diasL=new Set(dS.map(x=>x.fecha)).size,mesNom=MESES[+mk.slice(5,7)-1]+' '+mk.slice(0,4);

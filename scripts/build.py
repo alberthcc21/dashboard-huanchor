@@ -5,10 +5,11 @@ archivos guardados en datos/. Si un archivo mensual se vuelve a subir con el
 mismo nombre, reemplaza al anterior; los días repetidos se quedan con el último
 archivo leído (orden alfabético de la ruta).
 """
-import calendar, csv, datetime as dt, json, re, shutil, sys, warnings
+import calendar, csv, datetime as dt, io, json, re, shutil, sys, warnings
 from pathlib import Path
 
 import openpyxl
+from PIL import Image
 
 warnings.filterwarnings('ignore')  # openpyxl avisa por imágenes WMF que no usamos
 ROOT = Path(__file__).resolve().parent.parent
@@ -443,20 +444,23 @@ def leer_gerencia(p):
         f = hh.cell(3, c).value
         if isinstance(f, dt.datetime):
             meses.append({'mes': f.strftime('%Y-%m'), **{k: r(num(hh.cell(i, c).value)) for k, i in filas.items()}})
+    fch = lambda v: v.strftime('%d/%m') if isinstance(v, dt.datetime) else str(v or '').strip()
     act = {}
     for k, hoja in (('sst', 'SEGURIDAD'), ('ma', 'AMBIENTAL'), ('rs', 'RESPONSABILIDAD SOCIAL')):
-        act[k] = [{'actividad': str(ws_c).strip(), 'estado': str(e or '').strip()}
-                  for ws_c, e in ((wb[hoja].cell(rr, 3).value, wb[hoja].cell(rr, 4).value) for rr in range(4, wb[hoja].max_row + 1))
-                  if ws_c not in (None, '')]
-    ev, ws = [], wb['EVIDENCIAS- FOTOGRAFIAS']
+        h = wb[hoja]  # columnas: fecha (B), actividad (C), estado (D); las filas con solo número no tienen actividad
+        act[k] = [{'fecha': fch(h.cell(rr, 2).value), 'actividad': str(h.cell(rr, 3).value).strip(), 'estado': str(h.cell(rr, 4).value or '').strip()}
+                  for rr in range(4, h.max_row + 1) if h.cell(rr, 3).value not in (None, '')]
+    ev, ws = [], wb[next(n for n in wb.sheetnames if 'EVIDENCIAS' in n.upper())]
     m = re.search(r'S(?:EMANA)?\s*(\d{1,2})\b', p.stem, re.I)
     sem = int(m.group(1)) if m else None
     for i, img in enumerate(ws._images):
         fila = img.anchor._from.row + 1
-        nombre = f'{sem or "x"}_{i + 1}.png'
+        nombre = f'{sem or "x"}_{i + 1}.jpg'
         (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
-        (OUT / 'evidencias' / nombre).write_bytes(img._data())
-        ev.append({'foto': 'evidencias/' + nombre, 'comentario': str(ws.cell(fila, 4).value or '').strip()})
+        foto = Image.open(io.BytesIO(img._data())).convert('RGB')
+        foto.thumbnail((1200, 1200))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
+        foto.save(OUT / 'evidencias' / nombre, quality=80)
+        ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': str(ws.cell(fila, 4).value or '').strip()})
     if sem is None and (any(act.values()) or ev):
         avisos.append(f'{p.name}: el nombre no trae la semana (ej. "... S48.xlsx"); sus actividades y fotos no se muestran')
     return {'semana': sem, 'meses': meses, 'actividades': act, 'evidencias': ev}
