@@ -5,7 +5,7 @@ archivos guardados en datos/. Si un archivo mensual se vuelve a subir con el
 mismo nombre, reemplaza al anterior; los días repetidos se quedan con el último
 archivo leído (orden alfabético de la ruta).
 """
-import calendar, csv, datetime as dt, io, json, re, shutil, sys, warnings
+import calendar, csv, datetime as dt, hashlib, io, json, re, shutil, sys, warnings
 from pathlib import Path
 
 import openpyxl
@@ -455,7 +455,6 @@ def leer_gerencia(p):
     sem = int(m.group(1)) if m else None
     for i, img in enumerate(ws._images):
         fila = img.anchor._from.row + 1
-        nombre = f'{sem or "x"}_{i + 1}.jpg'
         (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
         foto = Image.open(io.BytesIO(img._data())).convert('RGB')
         # quita franjas negras de los bordes: columnas y filas con menos de 5 % de píxeles claros
@@ -466,7 +465,10 @@ def leer_gerencia(p):
         if cx and cy:
             foto = foto.crop((cx[0], cy[1], cx[2], cy[3]))
         foto.thumbnail((1200, 1200))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
-        foto.save(OUT / 'evidencias' / nombre, quality=80)
+        buf = io.BytesIO(); foto.save(buf, 'JPEG', quality=80)
+        # el nombre lleva un resumen del contenido: si la foto cambia, el navegador no usa la copia vieja
+        nombre = f'{sem or "x"}_{i + 1}_{hashlib.md5(buf.getvalue()).hexdigest()[:6]}.jpg'
+        (OUT / 'evidencias' / nombre).write_bytes(buf.getvalue())
         ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': str(ws.cell(fila, 4).value or '').strip()})
     if sem is None and (any(act.values()) or ev):
         avisos.append(f'{p.name}: el nombre no trae la semana (ej. "... S48.xlsx"); sus actividades y fotos no se muestran')
