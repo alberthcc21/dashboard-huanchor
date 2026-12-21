@@ -451,6 +451,8 @@ def leer_gerencia(p):
         act[k] = [{'fecha': fch(h.cell(rr, 2).value), 'actividad': str(h.cell(rr, 3).value).strip(), 'estado': str(h.cell(rr, 4).value or '').strip()}
                   for rr in range(4, h.max_row + 1) if h.cell(rr, 3).value not in (None, '')]
     ev, ws = [], wb[next(n for n in wb.sheetnames if 'EVIDENCIAS' in n.upper())]
+    ef = p.parent / 'empresas.json'  # empresa que hizo cada actividad (no viene en el Excel): {semana: {comentario: empresa}}
+    empresas = json.loads(ef.read_text(encoding='utf-8')) if ef.exists() else {}
     m = re.search(r'S(?:EMANA)?\s*(\d{1,2})\b', p.stem, re.I)
     sem = int(m.group(1)) if m else None
     for i, img in enumerate(ws._images):
@@ -469,7 +471,9 @@ def leer_gerencia(p):
         # el nombre lleva un resumen del contenido: si la foto cambia, el navegador no usa la copia vieja
         nombre = f'{sem or "x"}_{i + 1}_{hashlib.md5(buf.getvalue()).hexdigest()[:6]}.jpg'
         (OUT / 'evidencias' / nombre).write_bytes(buf.getvalue())
-        ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': str(ws.cell(fila, 4).value or '').strip()})
+        com = str(ws.cell(fila, 4).value or '').strip()
+        ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': com,
+                   'empresa': empresas.get(str(sem), {}).get(com, '')})
     if sem is None and (any(act.values()) or ev):
         avisos.append(f'{p.name}: el nombre no trae la semana (ej. "... S48.xlsx"); sus actividades y fotos no se muestran')
     return {'semana': sem, 'meses': meses, 'actividades': act, 'evidencias': ev}
