@@ -3,7 +3,7 @@ name: Actualizar dashboard
 on:
   push:
     branches: [main]
-    paths: ['datos/**', 'scripts/**', 'site/index.html', '.github/workflows/**']
+    paths: ['datos/**', 'scripts/**', 'site/index.html', 'site/lib/**', '.github/workflows/**']
   schedule:
     - cron: '0 11 * * *'   # 06:00 hora de Lima: única descarga diaria del COES
   workflow_dispatch:        # botón "Run workflow" para correrlo a mano

@@ -51,15 +51,23 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 .mapa{border-collapse:separate;border-spacing:2px;font-size:11px}.mapa td,.mapa th{padding:0;border:0;text-align:center;min-width:22px;height:24px}.mapa th{font-weight:500;color:var(--muted);background:transparent;position:static}.mapa th.r{text-align:right;padding-right:6px;white-space:nowrap}.mapa td{border-radius:4px;color:#fff;font-weight:600;cursor:default}.mapa td.v{background:var(--grid)}.yo td{font-weight:700;color:var(--acc)}
 .lgm{table-layout:fixed;width:100%;margin-top:2px}.lgm td{text-align:center;padding:4px 0;font-size:12px}.lgm td:first-child{width:170px;text-align:left}.lgm td:last-child{width:44px}@media (max-width:759px){.lgm{display:none}}
 .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;background:var(--line)}#lb{border:0;padding:0;background:transparent;max-width:95vw;max-height:95vh;overflow:visible}#lb::backdrop{background:#000c}#lb img{max-width:92vw;max-height:80vh;display:block;margin:auto;border-radius:10px}#lb p{color:#fff;text-align:center;margin:8px 0 0;font-size:14px}#lb button{position:absolute;top:-34px;right:0;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}.cmp .card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}.cmp .k{font-size:22px;white-space:nowrap}.cmp .dl{margin:2px 0 0;display:block;white-space:nowrap}.cmp .l{line-height:1.25}.rpfg{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));gap:10px}.rpfg .u{display:flex;align-items:center;justify-content:center;background:var(--navy);color:#fff;border-radius:12px;font-weight:700;font-size:15px}[data-theme=oscuro] .rpfg .u{background:var(--c1);color:#0b1020}.rpfg .l{min-height:2.5em;line-height:1.25}.rpfg .card{padding:10px 14px}.rpfg .k{font-size:22px}@media(max-width:900px){.rpfg{grid-template-columns:repeat(2,minmax(0,1fr))}.rpfg .u{grid-column:1/-1;padding:4px}}.act{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.act th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:2px 6px 4px 0}.act th,.act td{text-align:left;white-space:normal}.act td:first-child{overflow-wrap:anywhere}.act td{padding:4px 6px 4px 0;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.act td:last-child,.act th:last-child{white-space:nowrap;width:1%;padding-right:0;padding-left:8px}.gal figcaption{font-size:13px;margin-top:4px}#semanal ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+
+.exp{position:relative;margin-top:auto}.exp+.tema{margin-top:8px}.exp .tema{width:100%}#expMenu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0002;overflow:hidden;z-index:9}#expMenu button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:8px 12px;border:0;background:transparent;color:var(--fg);cursor:pointer}#expMenu button:hover{background:var(--grid)}
+@media (min-width:900px){.tema{margin-top:0}}
+@media (max-width:899px){.exp{position:absolute;top:10px;right:62px;margin:0}#expMenu{bottom:auto;top:calc(100% + 4px);left:auto;right:0;min-width:150px}}
+#ptit{display:none}.sinzoom .zoom{display:none!important}
+@media print{@page{size:A4 landscape;margin:10mm}.zoom,header,.exp,.tema,.subnav,.ctl select{display:none!important}main{margin:0!important;padding:0!important}body{background:#fff}#ptit{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding-bottom:8px;border-bottom:2px solid var(--navy)}#ptit img{height:32px}#ptit b{display:block;font-size:15px;color:var(--navy)}#ptit span{font-size:12px;color:var(--muted)}.card,figure,table{break-inside:avoid}h2.blk{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
 <header>
 <h1><img src="logo.png" alt="Hidroeléctrica Huanchor"><span>Centro de indicadores</span></h1>
 <nav aria-label="Secciones"><a href="#semanal">Resumen semanal</a><a href="#resumen">Operación</a><a href="#comercial">Comercial</a><a href="#pr21">RPF (PR-21)</a><a href="#hidrologia">Hidrología</a><a href="#mantenimiento">Mantenimiento</a><a href="#recursos">Recursos</a><a href="#ssma">Seguridad y medio ambiente</a></nav>
+<div class="exp"><button class="tema" id="expBtn" type="button" aria-haspopup="true" aria-expanded="false">⬇ Exportar ▾</button><div id="expMenu" hidden><button type="button" data-f="pdf">PDF</button><button type="button" data-f="ppt">Presentación</button></div></div>
 <button class="tema" id="tema" type="button" aria-pressed="false">🌙 Modo oscuro</button>
 </header>
 <main>
+<div id="ptit"><img src="logo.png" alt=""><div><b></b><span></span></div></div>
 
 <section id="resumen" class="tab">
 <div class="subnav" role="tablist" aria-label="Periodo"><button role="tab" data-v="diario" aria-selected="true">Diario</button><button role="tab" data-v="semanal" aria-selected="false">Semanal</button><button role="tab" data-v="mensual" aria-selected="false">Mensual</button></div>
@@ -188,6 +196,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <h2 class="blk">3. RPF (PR-21)</h2>
 <h3 class="sub4" id="sHInc" style="margin:0 0 6px"></h3>
 <div class="kpis k6" id="sSemAnt"></div>
+<div class="card" style="margin-top:12px"><h3 id="sTMapaSem">Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapaSem"></div></div>
 <h3 class="sub4" id="sHMes" style="margin:14px 0 6px"></h3>
 <div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapaMes"></div></div>
 <h3 class="sub4" id="sRpfInfo" style="margin:14px 0 6px"></h3>
@@ -209,7 +218,6 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><div class="l">Saldo neto total (S/)</div><div class="k" id="spNet">—</div></div>
 <div class="card"><div class="l">Posición en el SEIN (por saldo neto)</div><div class="k" id="spPos">—</div></div>
 </div>
-<div class="card" style="margin-top:12px"><h3>Cumplimiento por día y periodo</h3><div class="leg"><span><i style="background:var(--ok-rpf)"></i>Cumplió (1.00)</span><span><i style="background:var(--warn-rpf)"></i>Cumplimiento parcial</span><span><i style="background:var(--bad)"></i>Incumplió (0)</span><span><i style="background:var(--grid)"></i>Sin evaluación</span></div><div class="tw" id="sMapa"></div></div>
 <p class="sub" id="sRpfNota" style="margin-top:14px"></p>
 <h2 class="blk">4. Mantenimientos y eventos relevantes</h2>
 <p class="sub" id="sFotosInfo"></p>
@@ -217,8 +225,8 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <dialog id="lb" aria-label="Foto ampliada"><button aria-label="Cerrar" onclick="this.parentNode.close()">×</button><img alt=""><p></p></dialog>
 <h2 class="blk">5. Hidrología</h2>
 <div class="kpis cmp">
-<div class="card"><div class="l">Caudal Rímac promedio (m³/s) <span class="dl" id="sQD"></span></div><div class="k" id="sQ">—</div></div>
 <div class="card"><div class="l">Volumen útil Yuracmayo (MMC) <span class="dl" id="sYuraD"></span></div><div class="k" id="sYura">—</div></div>
+<div class="card"><div class="l">Caudal promedio bocatoma, 14 días (m³/s) <span class="dl" id="sQD"></span></div><div class="k" id="sQ">—</div></div>
 </div>
 <div class="grid" style="margin-top:12px">
 <div class="card"><h3>Volumen de la represa Yuracmayo por semana (MMC)</h3><div class="ch" id="sYuraG"></div></div>
@@ -381,6 +389,42 @@ const showTab=()=>{const id=(location.hash||'#resumen').slice(1),t=document.getE
 window.addEventListener('hashchange',showTab);
 const btnTema=$('tema'),pintarBtn=()=>{const o=document.documentElement.dataset.theme==='oscuro';btnTema.replaceChildren(o?'☀️':'🌙',Object.assign(document.createElement('span'),{className:'lbl',textContent:o?' Modo claro':' Modo oscuro'}));btnTema.setAttribute('aria-label',o?'Cambiar a modo claro':'Cambiar a modo oscuro');btnTema.setAttribute('aria-pressed',o)};
 btnTema.onclick=()=>{const o=document.documentElement.dataset.theme!=='oscuro';if(o)document.documentElement.dataset.theme='oscuro';else delete document.documentElement.dataset.theme;try{localStorage.setItem('tema',o?'oscuro':'claro')}catch(e){}pintarBtn()};pintarBtn();
+
+// Exportar: PDF (impresión con la misma estructura) y presentación por pestaña
+const expBtn=$('expBtn'),expMenu=$('expMenu'),tabNombre=()=>{const sec=document.querySelector('.tab:not([hidden])'),v=sec.querySelector('.subnav [aria-selected=true]');return document.querySelector('nav a[aria-current]').textContent+(v?' · '+v.textContent:'')},
+ctlTexto=sec=>[...sec.querySelectorAll('.ctl')].filter(c=>c.offsetParent).map(c=>{const k=c.cloneNode(true),o=c.querySelectorAll('select');k.querySelectorAll('select').forEach((x,i)=>x.replaceWith((o[i].selectedOptions[0]?.textContent||'')+' '));return k.textContent.replace(/\s+/g,' ').trim()}).join(' · '),
+hoy=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Lima'}),
+cargaJs=src=>new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.append(e)});
+let temaImp;
+window.addEventListener('beforeprint',()=>{const d=document.documentElement,sec=document.querySelector('.tab:not([hidden])');temaImp=d.dataset.theme;delete d.dataset.theme;$('ptit').querySelector('b').textContent=`Centro de indicadores · ${tabNombre()}`;$('ptit').querySelector('span').textContent=`${ctlTexto(sec)} · generado el ${hoy()}`;document.title=`Huanchor - ${tabNombre()} - ${hoy()}`});
+window.addEventListener('afterprint',()=>{if(temaImp)document.documentElement.dataset.theme=temaImp;temaImp=null});
+const exportarPpt=async()=>{
+  await Promise.all([cargaJs('lib/html-to-image.js'),cargaJs('lib/pptxgen.bundle.js')]);
+  const d=document.documentElement,tema=d.dataset.theme,sec=document.querySelector('.tab:not([hidden])'),nombre=tabNombre(),W=sec.clientWidth,AW=12.4,AH=5.6,k=AW/W,cap=AH/k;
+  const bloques=[...sec.querySelectorAll('h2.blk')].filter(h=>h.offsetParent).map(h=>{const hs=[];for(let n=h.nextElementSibling;n&&!n.matches('h2.blk');n=n.nextElementSibling)if(n.offsetParent&&n.offsetHeight>8&&!n.matches('.ctl,.subnav'))hs.push(n);return {t:h.textContent,hs}}).filter(b=>b.hs.length);
+  const R=n=>n.getBoundingClientRect(),slides=[];bloques.forEach(b=>{let cur=[];const vacia=()=>{if(cur.length)slides.push({t:b.t,hs:cur});cur=[]};b.hs.forEach(n=>{if(cur.length&&R(n).bottom-R(cur[0]).top>cap){const h=/^H[34]$/.test(cur.at(-1).tagName)&&cur.length>1?cur.pop():null;vacia();if(h)cur.push(h)}cur.push(n)});vacia()});
+  delete d.dataset.theme;document.body.classList.add('sinzoom');
+  try{
+    const px=new PptxGenJS();px.layout='LAYOUT_WIDE';px.title=`Huanchor · ${nombre}`;
+    const logo=await fetch('logo.png').then(r=>r.blob()).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}));
+    const t0=px.addSlide();t0.background={color:'F6F1E7'};t0.addImage({data:logo,x:0.6,y:0.5,h:0.8,w:0.8*(640/141)});
+    t0.addText(nombre,{x:0.6,y:2.6,w:12,h:1,fontSize:36,bold:true,color:'001A70'});t0.addText('Centro de indicadores · Hidroeléctrica Huanchor',{x:0.6,y:3.6,w:12,h:0.5,fontSize:18,color:'706A5C'});
+    t0.addText([ctlTexto(sec),`Generado el ${hoy()}`].filter(Boolean).join('\n'),{x:0.6,y:4.3,w:12,h:1,fontSize:14,color:'706A5C',valign:'top'});
+    for(let i=0;i<slides.length;i++){
+      expBtn.textContent=`Generando ${i+1}/${slides.length}…`;
+      const sl=slides[i],s=px.addSlide();s.background={color:'F6F1E7'};
+      s.addText(sl.t,{x:0.5,y:0.25,w:12.3,h:0.5,fontSize:18,bold:true,color:'001A70'});s.addShape('rect',{x:0.5,y:0.78,w:12.33,h:0.03,fill:{color:'FE5716'},line:{color:'FE5716',width:0}});
+      s.addText(`Hidroeléctrica Huanchor · ${nombre} · ${hoy()}`,{x:0.5,y:7.1,w:10,h:0.3,fontSize:9,color:'706A5C'});s.addText(String(i+2),{x:12.2,y:7.1,w:0.6,h:0.3,fontSize:9,color:'706A5C',align:'right'});
+      const top=R(sl.hs[0]).top,f=Math.min(1,cap/(R(sl.hs.at(-1)).bottom-top));
+      for(const n of sl.hs){const r=R(n),img=await htmlToImage.toPng(n,{pixelRatio:2,backgroundColor:'#f6f1e7',style:{margin:'0'}}),w=r.width*k*f;s.addImage({data:img,x:0.5+(AW-w)/2,y:0.95+(r.top-top)*k*f,w,h:r.height*k*f})}
+    }
+    await px.writeFile({fileName:`Huanchor - ${nombre} - ${hoy()}.pptx`});
+  }finally{document.body.classList.remove('sinzoom');if(tema)d.dataset.theme=tema}
+};
+expBtn.onclick=e=>{e.stopPropagation();expMenu.hidden=!expMenu.hidden;expBtn.setAttribute('aria-expanded',String(!expMenu.hidden))};
+document.addEventListener('click',()=>{expMenu.hidden=true;expBtn.setAttribute('aria-expanded','false')});
+expMenu.onclick=async e=>{const f=e.target.dataset.f;if(!f)return;expMenu.hidden=true;if(f==='pdf')return window.print();
+  expBtn.disabled=true;const t=expBtn.textContent;try{await exportarPpt()}catch(x){alert('No se pudo generar la presentación: '+x.message)}finally{expBtn.disabled=false;expBtn.textContent=t}};
 window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>(draws[tabActual]||[]).forEach(f=>f()),150)});
 const on=(tab,f)=>{(draws[tab]=draws[tab]||[]).push(f)};
 
@@ -581,22 +625,25 @@ const rResSem=()=>{
   const th=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>th.append(Object.assign(document.createElement('th'),{textContent:t})));$('sThMes').replaceChildren(th);
   const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
   // 3. Hidrología
-  $('sQ').textContent=T(w.q);$('sYura').textContent=T(w.yura);delta($('sQD'),w.q,p.q,{ref:'S'+p.n});delta($('sYuraD'),w.yura,p.yura,{ref:'S'+p.n});
+  $('sYura').textContent=T(w.yura);delta($('sYuraD'),w.yura,p.yura,{ref:'S'+p.n});
   if(yura.anios){const ys=yura.anios.filter(a=>a.anio>=y-4&&a.anio<=y);
     xy($('sYuraG'),{kind:'line',h:280,labels:d3.range(1,54).map(String),band:{name:'Rango P10–P90',lo:yura.p10,hi:yura.p90},series:[{name:'P50',vals:yura.p50,color:'var(--muted)',dash:'4 3',nodots:true},...ys.map(a=>({name:String(a.anio),vals:a.vol_mmc,nodots:true,w:a.anio===y?3:1.5}))],unit:'MMC',tw:28,aria:'Volumen Yuracmayo por semana'})}
   const d14=d3.range(-7,7).map(i=>addD(ini,i));
+  {const qs=d14.filter(ok).map(f=>(cau.find(x=>x.fecha===f)||{}).q_bocatoma).filter(v=>v!=null);$('sQ').textContent=qs.length?T(d3.mean(qs)):'—';$('sQD').textContent=''}
   xy($('sCau'),{kind:'line',labels:d14.map(f=>dmy(f).slice(0,5)),series:[{name:'Q bocatoma',vals:d14.map(f=>ok(f)?(cau.find(x=>x.fecha===f)||{}).q_bocatoma??null:null)}],unit:'m³/s',tw:44,aria:'Caudal en bocatoma'});
   // 4. Mantenimientos y eventos
   const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
   $('sFotos').replaceChildren(...((rep0&&rep0.evidencias)||[]).map(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=x.comentario||'Evidencia de la semana';i.loading='lazy';i.onclick=()=>{const d=$('lb');d.querySelector('img').src=i.src;d.querySelector('p').textContent=(x.fecha?x.fecha+' · ':'')+x.comentario;d.showModal()};f.append(i,Object.assign(document.createElement('figcaption'),{textContent:(x.fecha?x.fecha+' · ':'')+x.comentario}));return f}));
   // 5. Comercial: liquidación mensual del mes anterior (la del mes en curso aún no se publica) y evaluación de la semana anterior
   const mk=w.fin.slice(0,7),pk=(()=>{const y=+mk.slice(0,4),n=+mk.slice(5,7);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`})();
-  liqDraw(pk,'sp','sRpfInfo','sMapa');
+  liqDraw(pk,'sp','sRpfInfo');
   {const m0=new Date(w.ini+'T12:00:00');m0.setDate(m0.getDate()+3);const ym=m0.toISOString().slice(0,7),nd=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),dias=Array.from({length:nd},(_,i)=>`${ym}-${String(i+1).padStart(2,'0')}`),
     ev=rpfS.filter(x=>x.fecha.startsWith(ym)).map(x=>({...x,unidad:x.unidad.replace('HUANCHOR','G')}));
     $('sHMes').textContent=`Cumplimiento de ${MESES[+ym.slice(5,7)-1]} ${ym.slice(0,4)} · evaluación semanal del COES (gris: aún sin datos)`;
     $('sMapaMes').replaceChildren(mapaTabla(dias,(f,u,pp)=>{const x=ev.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===PER[pp]);return x?{c:x.rpns==null||x.rpns===''?null:Math.max(0,1-x.rpns/100),t:x.observacion}:null}))}
   const eSa=rpfS.filter(x=>x.fecha>=p.ini&&x.fecha<=p.fin).map(x=>({...x,unidad:x.unidad.replace('HUANCHOR','G')}));
+  {const dias=Array.from({length:7},(_,i)=>{const t=new Date(p.ini+'T12:00:00');t.setDate(t.getDate()+i);return t.toISOString().slice(0,10)});
+    $('sMapaSem').replaceChildren(mapaTabla(dias,(f,u,pp)=>{const x=eSa.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===PER[pp]);return x?{c:x.rpns==null||x.rpns===''?null:Math.max(0,1-x.rpns/100),t:x.observacion}:null}))}
   $('sHInc').textContent=`Semana anterior (S${p.n}, ${dmy(p.ini).slice(0,5)} al ${dmy(p.fin).slice(0,5)}) · evaluación semanal del COES`;
   $('sSemAnt').replaceChildren(...['G1','G2'].flatMap(u=>{const c=eSa.filter(x=>x.unidad===u),n1=c.filter(x=>x.incumplimiento>0).length,n2=new Set(c.filter(x=>x.inconsistencia>0).map(x=>x.fecha)).size;
     return [['Incumplimientos',n1,'periodos'],['Inconsistencias',n2,'días']].map(([t,n,un])=>{const d=document.createElement('div');d.className='card';
@@ -654,7 +701,7 @@ const liqDraw=(mk,pre,info,mapa)=>{if(!mk||!rpf.some(x=>x.fecha.startsWith(mk)))
   const E=rpfE.filter(x=>x.mes===mk).sort((a,b)=>b.neto-a.neto),pos=E.findIndex(x=>/HUANCHOR/i.test(x.empresa));
   $(pre+'Pos').textContent=pos<0?'—':`${pos+1}° de ${E.length}`;
   // mapa de cumplimiento: filas unidad-periodo, columnas días
-  $(mapa).replaceChildren(mapaTabla([...new Set(d.map(x=>x.fecha))].sort(),(f,u,pp)=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{};
+  if(mapa)$(mapa).replaceChildren(mapaTabla([...new Set(d.map(x=>x.fecha))].sort(),(f,u,pp)=>{const x=d.find(y=>y.fecha===f&&y.unidad===u&&y.periodo===pp)||{};
     return {c:x.cumplimiento,t:`Incentivo: S/ ${S0(x.incentivo)} · Cargo: S/ ${S0(x.cargo)}`}}));
 };
 const rpfDraw=()=>liqDraw($('selRpf').value,'p','rpfInfo','rpfMapa');
