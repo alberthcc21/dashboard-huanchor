@@ -191,7 +191,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="card"><div class="l">Factor de planta de la semana</div><div class="k" id="sFp">—</div></div>
 <div class="card"><div class="l">Proyección del año completo (GWh)</div><div class="k" id="sProyA">—</div></div>
 </div>
-<div class="card" style="margin-top:12px"><h3>Esperado anual, real y esperado (GWh)</h3><div class="hb" id="sAnioG"></div></div>
+<div class="card" style="margin-top:12px"><h3>Año anterior, esperado anual, real y esperado (GWh)</h3><div class="hb" id="sAnioG"></div></div>
 <div class="card" style="margin-top:12px"><h3>Energía por mes: real y proyectada (GWh)</h3><div class="ch" id="sMes"></div><table class="lgm" id="lgSMes"></table></div>
 <div class="card" style="margin-top:12px"><h3>Producción mensual (GWh)</h3><div class="tw"><table class="tbl"><thead id="sThMes"></thead><tbody id="sTbMes"></tbody></table></div></div>
 <h2 class="blk">3. RPF (PR-21)</h2>
@@ -475,11 +475,12 @@ const leyMes=(id,ms)=>{const fp=fpMeses(ms),tb=$(id);tb.replaceChildren();
     ms.forEach((x,j)=>{const v=k?x[k]:fp[j];tr.append(Object.assign(document.createElement('td'),{textContent:v==null?'':k?fmt(v):fmt(v)+'%'}))});tr.append(document.createElement('td'));tb.append(tr)})};
 // barras horizontales simples: filas {n,v,c}; nota opcional debajo
 function hbar(el,rows,nota){el.replaceChildren();const R=rows.filter(r=>r.v!=null);if(!R.length){el.textContent='Sin datos';return}
-  const W=Math.max(280,el.clientWidth),L=Math.min(170,W*.38),rh=44,H=R.length*rh+8,x=d3.scaleLinear([0,d3.max(R,r=>r.v)],[0,W-L-70]);
+  const W=Math.max(280,el.clientWidth),L=Math.min(170,W*.38),rh=44,H=R.length*rh+8,x=d3.scaleLinear([0,d3.max(R,r=>r.v+(r.f||0))],[0,W-L-(R.some(r=>r.f)?150:70)]);
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',R.map(r=>r.n+' '+fmt(r.v)+' GWh').join(', '));
   R.forEach((r,i)=>{const y=i*rh+4;svg.append('text').attr('x',L-8).attr('y',y+rh/2).attr('text-anchor','end').attr('dominant-baseline','middle').text(r.n);
     svg.append('rect').attr('x',L).attr('y',y+6).attr('width',Math.max(1,x(r.v))).attr('height',rh-16).attr('rx',3).style('fill',r.c);
-    svg.append('text').attr('x',L+x(r.v)+6).attr('y',y+rh/2).attr('dominant-baseline','middle').style('font-weight','600').text(fmt(r.v))});
+    if(r.f>0)svg.append('rect').attr('x',L+x(r.v)).attr('y',y+6).attr('width',Math.max(1,x(r.v+r.f)-x(r.v))).attr('height',rh-16).attr('rx',3).style('fill',r.c).style('fill-opacity',.18).style('stroke',r.c).style('stroke-dasharray','4 3');
+    svg.append('text').attr('x',L+x(r.v+(r.f>0?r.f:0))+6).attr('y',y+rh/2).attr('dominant-baseline','middle').style('font-weight','600').text(fmt(r.v)+(r.f>0?` · faltan ${fmt(r.f)}`:''))});
   if(nota){const n=document.createElement('p');n.className='sub';n.style.margin='4px 0 0';n.textContent=nota;el.append(n)}}
 const fpProy=ms=>{const y=+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);return ms.map((x,i)=>x.proy_gwh==null?null:x.proy_gwh*1000/(18.36*24*new Date(y,i+1,0).getDate())*100)};
 // filas de factor de planta (real y proyectado) para las tablas de producción mensual
@@ -630,7 +631,7 @@ const rResSem=()=>{
   $('sGen').textContent=T(w.gen);$('sSm').textContent=T(w.sm);$('sFp').textContent=P(w.fp);delta($('sGenD'),w.dias?w.gen/w.dias:null,p.dias?p.gen/p.dias:null,{ref:'S'+p.n+(w.cerrada?'':' (prom. diario)')});
   const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mes.filter(x=>x.mes!=='TOTAL'),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
   const gA=d3.sum(yD,x=>x.total_mwh)/1000,pA=d3.sum(yD,x=>x.proy_mwh||0)/1000;
-  const pY=anioMes?d3.sum(ms,x=>x.proy_gwh||0):null;hbar($('sAnioG'),[{n:'Esperado anual',v:pY||null,c:'var(--c3,var(--muted))'},{n:'Real',v:gA,c:'var(--c1)'},{n:'Esperado',v:pA||null,c:'var(--c2)'}],gA&&pA?`Real: ${P(gA/pA*100)} de lo esperado a la fecha`+(pY?` · ${P(gA/pY*100)} del esperado anual`:''):'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
+  const pY=anioMes?d3.sum(ms,x=>x.proy_gwh||0):null;const pPrev=anioMes?d3.sum(ms,x=>x.anterior_gwh||0):0;hbar($('sAnioG'),[{n:`Año anterior (${y-1})`,v:pPrev||null,c:'var(--muted)'},{n:'Esperado anual',v:pY||null,c:'var(--c3,var(--muted))'},{n:'Real',v:gA,f:pY&&pY>gA?pY-gA:0,c:'var(--c1)'},{n:'Esperado',v:pA||null,c:'var(--c2)'}],gA&&pA?`Real: ${P(gA/pA*100)} de lo esperado a la fecha`+(pY?` · ${P(gA/pY*100)} del esperado anual`:''):'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
   xy($('sMes'),{kind:'bar',labels:ms.map(x=>x.mes),series:[{name:'Proyectada',vals:ms.map(x=>x.proy_gwh),color:'var(--c2)'},{name:'Real',vals:ms.map(x=>x.real_gwh),color:'var(--c1)'},serieFp(ms)],unit:'GWh',l:LM(),nolegend:true,aria:'Energía mensual'});leyMes('lgSMes',ms);
   const th=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>th.append(Object.assign(document.createElement('th'),{textContent:t})));$('sThMes').replaceChildren(th);
   const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
