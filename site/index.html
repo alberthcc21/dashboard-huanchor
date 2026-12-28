@@ -621,9 +621,11 @@ $('lb').onclick=e=>{if(e.target.tagName!=='BUTTON')e.currentTarget.close()};
 const enSemana=(t,ini,fin)=>{const ds=[...String(t||'').matchAll(/(\d{1,2})(?:\/(\d{1,2}))?(?:\/\d{2,4})?/g)].map(m=>[+m[1],m[2]&&+m[2]]);if(!ds.length||!ds[ds.length-1][1])return true;
   const iso=([d,m])=>{m=m||ds[ds.length-1][1];const y=+ini.slice(0,4)+(m===1&&ini.slice(5,7)==='12'?1:m===12&&ini.slice(5,7)==='01'?-1:0);return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
   return iso(ds[0])<=fin&&iso(ds[ds.length-1])>=ini};
-// Los reportes a gerencia arrastran filas de semanas pasadas: cada una se muestra en la semana de su fecha, sin repetir las que esa semana ya tiene
-const deSemana=(w,de)=>{const cl=x=>(x.fecha+'|'+(x.actividad||x.comentario)).toLowerCase().replace(/\s+/g,' '),prop=ger.reportes.filter(r=>r.semana===w.n).flatMap(de).filter(x=>enSemana(x.fecha,w.ini,w.fin)),ya=new Set(prop.map(cl));
-  return prop.concat(ger.reportes.filter(r=>r.semana!==w.n).flatMap(r=>{const i=semanas.find(i=>semanaCoes(i).n===r.semana);return i?de(r).filter(x=>x.fecha&&!enSemana(x.fecha,i,addD(i,6))&&enSemana(x.fecha,w.ini,w.fin)&&!ya.has(cl(x))):[]}))};
+// Los reportes a gerencia arrastran filas anteriores a su semana: esas se muestran en la semana previa, sin repetir las que ya tiene
+const deSemana=(w,de)=>{const cl=x=>(x.fecha+'|'+(x.actividad||x.comentario)).toLowerCase().replace(/\s+/g,' '),
+    filas=ini=>ger.reportes.filter(r=>r.semana===semanaCoes(ini).n).flatMap(de).map(x=>({x,ok:enSemana(x.fecha,ini,addD(ini,6))})),
+    prop=filas(w.ini).filter(o=>o.ok).map(o=>o.x),ya=new Set(prop.map(cl));
+  return prop.concat(filas(addD(w.ini,7)).filter(o=>!o.ok&&!ya.has(cl(o.x))).map(o=>o.x))};
 const rResSem=()=>{
   const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7));
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);

@@ -474,6 +474,15 @@ def con_fotos_emf(p):
     return sal
 
 
+def fila_foto(ws, a):
+    """Fila que ocupa la mayor parte de la foto (puede empezar unos puntos dentro de la fila de arriba)."""
+    if not hasattr(a, 'to'):
+        return a._from.row + 1
+    alto = lambda f: (ws.row_dimensions[f].height or ws.sheet_format.defaultRowHeight or 15) * 12700  # puntos -> EMU
+    tramo = lambda f: (a.to.rowOff if f == a.to.row + 1 else alto(f)) - (a._from.rowOff if f == a._from.row + 1 else 0)
+    return max(range(a._from.row + 1, a.to.row + 2), key=tramo)
+
+
 def leer_gerencia(p):
     wb = openpyxl.load_workbook(con_fotos_emf(p), data_only=True)
     hh = wb['HH 2026']
@@ -495,7 +504,7 @@ def leer_gerencia(p):
     m = re.search(r'S(?:EMANA)?\s*(\d{1,2})\b', p.stem, re.I)
     sem = int(m.group(1)) if m else None
     for i, img in enumerate(ws._images):
-        fila = img.anchor._from.row + 1
+        fila = fila_foto(ws, img.anchor)
         (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
         foto = Image.open(io.BytesIO(img._data())).convert('RGB')
         # quita franjas negras de los bordes: columnas y filas con menos de 5 % de píxeles claros
@@ -505,8 +514,8 @@ def leer_gerencia(p):
         cy = m.resize((1, h), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
         if cx and cy:
             foto = foto.crop((cx[0], cy[1], cx[2], cy[3]))
-        foto.thumbnail((1200, 1200))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
-        buf = io.BytesIO(); foto.save(buf, 'JPEG', quality=80)
+        foto.thumbnail((1600, 1600))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
+        buf = io.BytesIO(); foto.save(buf, 'JPEG', quality=88)
         # el nombre lleva un resumen del contenido: si la foto cambia, el navegador no usa la copia vieja
         nombre = f'{sem or "x"}_{i + 1}_{hashlib.md5(buf.getvalue()).hexdigest()[:6]}.jpg'
         (OUT / 'evidencias' / nombre).write_bytes(buf.getvalue())
