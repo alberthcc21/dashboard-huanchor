@@ -791,7 +791,7 @@ on('hidrologia',()=>xy($('chCau'),{kind:'line',labels:cauOk.map(x=>dmy(x.fecha).
     // descarga mensual (volumen = caudal horario promedio × tiempo) frente al plan referencial
     const filas=[];for(let m=5;m<=+fin.slice(5,7);m++){const mk=`${y}-${String(m).padStart(2,'0')}`,ds=[...ydm.values()].filter(x=>x.fecha.startsWith(mk)&&x.fecha<=fin&&x.q_descarga!=null),
       real=d3.sum(ds,x=>x.q_descarga)*86400/1e6;filas.push([m===+fin.slice(5,7)&&ds.length&&ds[ds.length-1].fecha<`${mk}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`?`${MESES[m-1]} (al ${dmy(ds[ds.length-1].fecha).slice(0,5)})`:MESES[m-1],ds.length?fmt(real):'—',y===2026&&PLAN[m]!=null?fmt1(PLAN[m]):'—'])}
-    tab($('hwPlan'),['Mes','Descarga real (MMC)','Plan referencial (hm³)'],filas);$('hwPlanN').textContent='Descarga real: caudal horario del registro de descarga de Yuracmayo. Plan referencial: tabla del informe semanal (aún sin diciembre).';
+    tab($('hwPlan'),['Mes','Descarga real (MMC)','Plan referencial SEDAPAL (hm³)'],filas);$('hwPlanN').textContent='Descarga real: caudal horario del registro de descarga de Yuracmayo. Plan referencial SEDAPAL: tabla del informe semanal (aún sin diciembre).';
     // caudal en bocatoma (Senamhi): semana anterior y actual
     const qm=(a,b)=>{const xs=cau.filter(x=>x.fecha>=a&&x.fecha<=b&&x.q_senamhi!=null).map(x=>x.q_senamhi);return xs.length?d3.mean(xs):null},q0=qm(ip,fp),q1=qm(ini,fin);
     $('hwQT').textContent=`Caudal promedio en bocatoma: Río Rímac del ${dmy(ini).slice(0,5)} al ${dmy(fin).slice(0,5)}`+(q1!=null?` · Qprom. ${fmt(q1)} m³/s (Fuente Senamhi)`:' · sin datos');
