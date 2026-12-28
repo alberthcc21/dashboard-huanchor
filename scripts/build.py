@@ -483,6 +483,52 @@ def fila_foto(ws, a):
     return max(range(a._from.row + 1, a.to.row + 2), key=tramo)
 
 
+def guardar_foto(img, base):
+    """Guarda la foto del Excel como JPEG en site/data/evidencias y devuelve su ruta."""
+    (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
+    foto = Image.open(io.BytesIO(img._data())).convert('RGB')
+    # quita franjas negras de los bordes: columnas y filas con menos de 5 % de píxeles claros
+    w, h = foto.size
+    m = foto.convert('L').point(lambda v: 255 if v > 12 else 0)
+    cx = m.resize((w, 1), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
+    cy = m.resize((1, h), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
+    if cx and cy:
+        foto = foto.crop((cx[0], cy[1], cx[2], cy[3]))
+    foto.thumbnail((1600, 1600))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
+    buf = io.BytesIO(); foto.save(buf, 'JPEG', quality=88)
+    # el nombre lleva un resumen del contenido: si la foto cambia, el navegador no usa la copia vieja
+    nombre = f'{base}_{hashlib.md5(buf.getvalue()).hexdigest()[:6]}.jpg'
+    (OUT / 'evidencias' / nombre).write_bytes(buf.getvalue())
+    return 'evidencias/' + nombre
+
+
+def leer_salidas(wb, sem):
+    """Hoja "Fallas ...": un evento por TIPO (celda combinada para las unidades que salieron juntas), con sus fotos."""
+    ws = next((wb[n] for n in wb.sheetnames if 'FALLAS' in n.upper()), None)
+    if ws is None:
+        return []
+    hora = lambda v: v.strftime('%Y-%m-%dT%H:%M') if isinstance(v, dt.datetime) else None
+    sal, de = [], {}
+    for f in range(3, ws.max_row + 1):
+        c = lambda k: ws.cell(f, k).value
+        if not c(4) or not hora(c(5)):
+            continue
+        if c(9) or not sal:
+            sal.append({'tipo': str(c(9) or '').strip(), 'descripcion': str(c(8) or '').strip(), 'unidades': [], 'fotos': []})
+        sal[-1]['unidades'].append({'unidad': str(c(4)).strip(), 'inicio': hora(c(5)), 'fin': hora(c(6)), 'horas': r(num(c(7))),
+                                    'mw': r(num(c(11))), 'mwh': r(num(c(12)))})
+        de[f] = sal[-1]
+    for i, img in enumerate(ws._images):
+        e = de.get(fila_foto(ws, img.anchor))
+        if e:
+            e['fotos'].append(guardar_foto(img, f'{sem or "x"}_f{i + 1}'))
+    for e in sal:
+        us = [u['unidad'] for u in e['unidades']]
+        if len(us) > 1:
+            e['descripcion'] = re.sub(r'la Unidad UG\d', 'las unidades ' + ' y '.join(us), e['descripcion'])
+    return sal
+
+
 def leer_gerencia(p):
     wb = openpyxl.load_workbook(con_fotos_emf(p), data_only=True)
     hh = wb['HH 2026']
@@ -505,26 +551,13 @@ def leer_gerencia(p):
     sem = int(m.group(1)) if m else None
     for i, img in enumerate(ws._images):
         fila = fila_foto(ws, img.anchor)
-        (OUT / 'evidencias').mkdir(parents=True, exist_ok=True)
-        foto = Image.open(io.BytesIO(img._data())).convert('RGB')
-        # quita franjas negras de los bordes: columnas y filas con menos de 5 % de píxeles claros
-        w, h = foto.size
-        m = foto.convert('L').point(lambda v: 255 if v > 12 else 0)
-        cx = m.resize((w, 1), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
-        cy = m.resize((1, h), Image.BOX).point(lambda v: 255 if v > 13 else 0).getbbox()
-        if cx and cy:
-            foto = foto.crop((cx[0], cy[1], cx[2], cy[3]))
-        foto.thumbnail((1600, 1600))  # las fotos del Excel pesan ~1 MB; así la página carga rápido
-        buf = io.BytesIO(); foto.save(buf, 'JPEG', quality=88)
-        # el nombre lleva un resumen del contenido: si la foto cambia, el navegador no usa la copia vieja
-        nombre = f'{sem or "x"}_{i + 1}_{hashlib.md5(buf.getvalue()).hexdigest()[:6]}.jpg'
-        (OUT / 'evidencias' / nombre).write_bytes(buf.getvalue())
+        nombre = guardar_foto(img, f'{sem or "x"}_{i + 1}')
         com = str(ws.cell(fila, 4).value or '').strip()
-        ev.append({'foto': 'evidencias/' + nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': com,
+        ev.append({'foto': nombre, 'fecha': fch(ws.cell(fila, 2).value), 'comentario': com,
                    'empresa': empresas.get(str(sem), {}).get(com, '')})
     if sem is None and (any(act.values()) or ev):
         avisos.append(f'{p.name}: el nombre no trae la semana (ej. "... S48.xlsx"); sus actividades y fotos no se muestran')
-    return {'semana': sem, 'meses': meses, 'actividades': act, 'evidencias': ev}
+    return {'semana': sem, 'meses': meses, 'actividades': act, 'evidencias': ev, 'salidas': leer_salidas(wb, sem)}
 
 
 def main():
@@ -540,7 +573,7 @@ def main():
     w('semanal.json', sorted(sem.values(), key=lambda x: x['semana']))
 
     ger = [x for x in (safe(leer_gerencia, p) for p in files('reporte_gerencia', '.xlsx')) if x]
-    w('gerencia.json', {'meses': (ger[-1]['meses'] if ger else []), 'reportes': [{k: x[k] for k in ('semana', 'actividades', 'evidencias')} for x in ger if x['semana']]})
+    w('gerencia.json', {'meses': (ger[-1]['meses'] if ger else []), 'reportes': [{k: x[k] for k in ('semana', 'actividades', 'evidencias', 'salidas')} for x in ger if x['semana']]})
 
     diario = {}
     for p in files('reporte_semanal', '.xlsx'):  # histórico de factor de planta (hojas mensuales)
