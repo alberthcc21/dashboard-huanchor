@@ -229,7 +229,7 @@ header{background:var(--side)}nav a{color:var(--fg)}nav a[aria-current]{backgrou
 <div class="kpis k3" style="margin-top:12px;text-align:center"><div class="card"><div class="l" id="hwK1l">Última medición de nivel</div><div class="k" id="hwK1">—</div></div><div class="card"><div class="l" id="hwK2l">Diferencia vs año anterior</div><div class="k" id="hwK2">—</div></div><div class="card"><div class="l">Maniobras de la semana</div><div class="k" id="hwK3">—</div></div></div>
 <div class="grid" style="margin-top:12px">
 <div class="card"><h3>Descarga vs plan de descarga</h3><div class="tw"><table class="tbl" id="hwPlan"></table></div><p class="sub" id="hwPlanN" style="margin:8px 0 0"></p></div>
-<div class="card"><h3>Mapa de maniobras · caudal de descarga cada 4 horas (m³/s)</h3><div class="tw" id="hwMapa" style="max-height:none"></div><p class="sub" style="margin:8px 0 0">Cada celda es el caudal de descarga promedio de Yuracmayo en el intervalo de 4 horas; el borde naranja marca dónde hubo una maniobra.</p><p class="sub" id="hwMapaInfo" style="margin:6px 0 0;color:var(--acc)"></p></div>
+<div class="card"><h3>Mapa de maniobras · caudal de descarga cada 4 horas (m³/s)</h3><div class="tw" id="hwMapa" style="max-height:none"></div><p class="sub" style="margin:8px 0 0">Cada celda es el caudal de descarga de Yuracmayo en el intervalo de 4 horas; el borde naranja marca dónde hubo una maniobra y muestra el caudal al que se cambió.</p><p class="sub" id="hwMapaInfo" style="margin:6px 0 0;color:var(--acc)"></p></div>
 </div>
 <div class="card" style="margin-top:12px"><h3 id="hwQT">Caudal promedio en bocatoma</h3><div class="tw"><table class="tbl" id="hwQ"></table></div></div>
 <div class="grid" style="margin-top:12px">
@@ -617,8 +617,15 @@ opts($('selRS'),semanas,i=>`S${semanaCoes(i).n} · ${dmy(i).slice(0,5)} al ${dmy
 const lista=(el,xs)=>{const tr=(c,t)=>{const r=document.createElement('tr');c.forEach(x=>r.append(Object.assign(document.createElement(t),{textContent:x})));return r};
   el.replaceChildren(tr(['Actividad','Estado'],'th'),...(xs.length?xs:[{actividad:'Sin actividades registradas',estado:''}]).map(x=>tr([(x.fecha?x.fecha+' · ':'')+x.actividad,x.estado||''],'td')))};
 $('lb').onclick=e=>{if(e.target.tagName!=='BUTTON')e.currentTarget.close()};
+// ¿La fecha escrita ("16/12", "14 y 15/12", "19 al 24/12", "29/11 al 03/12") cae en la semana ini–fin? Sin fecha legible se acepta.
+const enSemana=(t,ini,fin)=>{const ds=[...String(t||'').matchAll(/(\d{1,2})(?:\/(\d{1,2}))?(?:\/\d{2,4})?/g)].map(m=>[+m[1],m[2]&&+m[2]]);if(!ds.length||!ds[ds.length-1][1])return true;
+  const iso=([d,m])=>{m=m||ds[ds.length-1][1];const y=+ini.slice(0,4)+(m===1&&ini.slice(5,7)==='12'?1:m===12&&ini.slice(5,7)==='01'?-1:0);return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+  return iso(ds[0])<=fin&&iso(ds[ds.length-1])>=ini};
+// Los reportes a gerencia arrastran filas de semanas pasadas: cada una se muestra en la semana de su fecha, sin repetir las que esa semana ya tiene
+const deSemana=(w,de)=>{const cl=x=>(x.fecha+'|'+(x.actividad||x.comentario)).toLowerCase().replace(/\s+/g,' '),prop=ger.reportes.filter(r=>r.semana===w.n).flatMap(de).filter(x=>enSemana(x.fecha,w.ini,w.fin)),ya=new Set(prop.map(cl));
+  return prop.concat(ger.reportes.filter(r=>r.semana!==w.n).flatMap(r=>{const i=semanas.find(i=>semanaCoes(i).n===r.semana);return i?de(r).filter(x=>x.fecha&&!enSemana(x.fecha,i,addD(i,6))&&enSemana(x.fecha,w.ini,w.fin)&&!ya.has(cl(x))):[]}))};
 const rResSem=()=>{
-  const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7)),rep0=ger.reportes.find(x=>x.semana===w.n);
+  const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7));
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
   // 1. SST / MA / RS (horas hombre acumuladas por mes hasta el mes de la semana)
   const M=ger.meses.filter(m=>m.hh_total!=null&&m.mes<=w.fin.slice(0,7)),ml=m=>MESES[+m.mes.slice(5)-1].slice(0,3)+'-'+m.mes.slice(2,4);
@@ -626,7 +633,7 @@ const rResSem=()=>{
   const I=M.filter(m=>m.frecuencia!=null);
   xy($('sIdx'),{kind:'bar',labels:I.map(ml),series:[{name:'Índice de frecuencia',vals:I.map(m=>m.frecuencia)},{name:'Índice de severidad',vals:I.map(m=>m.severidad)},{name:'Índice de accidentabilidad',vals:I.map(m=>m.accidentabilidad)}],tw:44,aria:'Indicadores reactivos de SST'});
   const u=I[I.length-1]||{};$('sFrec').textContent=T(u.frecuencia);$('sSev').textContent=T(u.severidad);$('sAcc').textContent=T(u.accidentabilidad);['sIdxM','sIdxM2','sIdxM3'].forEach(i=>$(i).textContent=u.mes?'('+ml(u)+')':'');
-  lista($('sSST'),rep0?rep0.actividades.sst:[]);lista($('sMA'),rep0?rep0.actividades.ma:[]);lista($('sRS'),rep0?rep0.actividades.rs:[]);
+  [['sSST','sst'],['sMA','ma'],['sRS','rs']].forEach(([id,k])=>lista($(id),deSemana(w,r=>r.actividades[k])));
   // 2. Producción
   $('sGen').textContent=T(w.gen);$('sSm').textContent=T(w.sm);$('sFp').textContent=P(w.fp);delta($('sGenD'),w.dias?w.gen/w.dias:null,p.dias?p.gen/p.dias:null,{ref:'S'+p.n+(w.cerrada?'':' (prom. diario)')});
   const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mes.filter(x=>x.mes!=='TOTAL'),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
@@ -644,7 +651,7 @@ const rResSem=()=>{
   $('sCauEv').replaceChildren(...(llu||[]).filter(z=>d14.some(f=>f>=z.desde&&f<=z.hasta)).map(z=>{const sp=document.createElement('span');sp.className='ed emp';sp.textContent=`Evento: ${z.texto} · ${z.desde===z.hasta?dmy(z.desde).slice(0,5):dmy(z.desde).slice(0,5)+' al '+dmy(z.hasta).slice(0,5)}`;return sp}));
   xy($('sCau'),{kind:'line',labels:d14.map(f=>dmy(f).slice(0,5)),series:[{name:'Q bocatoma',vals:d14.map(f=>ok(f)?(cau.find(x=>x.fecha===f)||{}).q_bocatoma??null:null)}],unit:'m³/s',tw:44,aria:'Caudal en bocatoma'});
   // 4. Mantenimientos y eventos
-  const evs=(rep0&&rep0.evidencias)||[];$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
+  const evs=deSemana(w,r=>r.evidencias);$('sFotosInfo').textContent=evs.length?'':'Sin evidencias registradas en el reporte a gerencia de esta semana.';
   const grp=new Map();evs.forEach(x=>{const t=(x.fecha?x.fecha+' · ':'')+(x.comentario||'Evidencia de la semana');(grp.get(t)||grp.set(t,[]).get(t)).push(x)});
   $('sFotos').replaceChildren(...[...grp].map(([t,xs])=>{const g=document.createElement('div'),h=document.createElement('h4'),gal=document.createElement('div');g.className='evg';gal.className='gal';{const [dd,...rr]=t.split(' · ');if(rr.length){const c=document.createElement('span'),e=document.createElement('span');c.className='chips';e.className='ed';e.textContent=dd;c.append(e);if(xs[0].empresa){const m=document.createElement('span');m.className='ed emp';m.textContent=xs[0].empresa;c.append(m)}h.append(c,rr.join(' · '))}else h.textContent=t}
     xs.forEach(x=>{const f=document.createElement('figure'),i=document.createElement('img');i.src='data/'+x.foto;i.alt=t;i.loading='lazy';i.onclick=()=>{const d=$('lb');d.querySelector('img').src=i.src;d.querySelector('p').textContent=t;d.showModal()};f.append(i);gal.append(f)});g.append(h,gal);return g}));
@@ -767,7 +774,7 @@ on('hidrologia',()=>xy($('chCau'),{kind:'line',labels:cauOk.map(x=>dmy(x.fecha).
     $('hwK2l').textContent=`Diferencia vs ${y-1} (Semana ${n}) · MMC`;$('hwK2').textContent=dif!=null?sg(dif):'—';
     $('hwK3').textContent=ev.length;
     {const dias=[...Array(7)].map((_,i)=>addD(ini,i)),K=[0,1,2,3,4,5],ks=c=>Math.min(5,Math.floor((c%24||24)/4)),// lectura de las HH:00 (24 = 00:00) en su intervalo de 4 h
-      val=(f,k)=>{const h=(ydm.get(f)||{}).h||[],xs=h.map((q,i)=>[q,i+1]).filter(([q,c])=>q!=null&&ks(c)===k).map(x=>x[0]);return xs.length?d3.mean(xs):null},
+      val=(f,k)=>{const h=(ydm.get(f)||{}).h||[],xs=h.map((q,i)=>[q,i+1]).filter(([q,c])=>q!=null&&ks(c)===k).map(x=>x[0]);return xs.length?xs[xs.length-1]:null},// valor al cierre del intervalo: si hubo maniobra, el caudal al que se cambió
       mx=d3.max(dias,f=>d3.max(K,k=>val(f,k)))||1,col=d3.scaleSequential(d3.interpolateBlues).domain([0,mx*1.25]),tb=document.createElement('table'),info=$('hwMapaInfo');
       info.textContent='Haz clic en una celda con borde naranja para ver la hora y el cambio.';tb.className='mapa';
       const hr=document.createElement('tr');hr.append(document.createElement('th'));dias.forEach(f=>{const th=document.createElement('th');th.textContent=dmy(f).slice(0,5);hr.append(th)});tb.append(hr);
@@ -777,7 +784,7 @@ on('hidrologia',()=>xy($('chCau'),{kind:'line',labels:cauOk.map(x=>dmy(x.fecha).
             if(mm.length){td.style.outline='2px solid var(--naranja)';td.style.outlineOffset='-2px';td.style.fontWeight='700';td.style.cursor='pointer';
               const t=mm.map(e=>`${dmy(e.d).slice(0,5)} a las ${e.hh}:00 horas ${e.b>e.a?'aumenta':'disminuye'} el caudal de ${fmt1(e.a)} a ${fmt1(e.b)} m³/s`).join(' · ');
               td.onclick=()=>{info.textContent=t;info.style.fontWeight='600'};td.title=t}}
-          if(!td.title)td.title=`${dmy(f)} · ${q==null?'sin dato':'promedio '+fmt(q)+' m³/s'}`;r.append(td)});tb.append(r)});
+          if(!td.title)td.title=`${dmy(f)} · ${q==null?'sin dato':fmt(q)+' m³/s'}`;r.append(td)});tb.append(r)});
       $('hwMapa').replaceChildren(tb);info.style.fontWeight='400'}
     // descarga mensual (volumen = caudal horario promedio × tiempo) frente al plan referencial
     const filas=[];for(let m=5;m<=+fin.slice(5,7);m++){const mk=`${y}-${String(m).padStart(2,'0')}`,ds=[...ydm.values()].filter(x=>x.fecha.startsWith(mk)&&x.fecha<=fin&&x.q_descarga!=null),
