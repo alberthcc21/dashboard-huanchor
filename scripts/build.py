@@ -5,7 +5,7 @@ archivos guardados en datos/. Si un archivo mensual se vuelve a subir con el
 mismo nombre, reemplaza al anterior; los días repetidos se quedan con el último
 archivo leído (orden alfabético de la ruta).
 """
-import calendar, csv, datetime as dt, hashlib, io, json, re, shutil, sys, warnings
+import calendar, csv, datetime as dt, hashlib, io, json, re, shutil, struct, sys, warnings, zipfile
 from pathlib import Path
 
 import openpyxl
@@ -436,8 +436,46 @@ def leer_yuracmayo(p):
 
 
 # ------------------------------------------------ reporte a gerencia (horas hombre, SST, MA, RS, fotos)
+def emf_a_png(b):
+    """PNG del mapa de bits que Excel guarda dentro de un EMF (registro 81, STRETCHDIBITS); None si no lo tiene.
+    shortcut: solo 24/32 bits sin comprimir, que es lo que traen los reportes; ampliar si sale el aviso de fotos EMF."""
+    o = 0
+    while o + 8 <= len(b):
+        tipo, tam = struct.unpack_from('<II', b, o)
+        if tipo == 81:
+            ini, n_cab, bits, n_bits = struct.unpack_from('<4I', b, o + 48)
+            cab = b[o + ini:o + ini + n_cab]
+            if struct.unpack_from('<H', cab, 14)[0] in (24, 32) and struct.unpack_from('<I', cab, 16)[0] == 0:
+                bmp = b'BM' + struct.pack('<IHHI', 14 + n_cab + n_bits, 0, 0, 14 + n_cab) + cab + b[o + bits:o + bits + n_bits]
+                buf = io.BytesIO(); Image.open(io.BytesIO(bmp)).convert('RGB').save(buf, 'PNG')
+                return buf.getvalue()
+        if tam < 8:
+            break
+        o += tam
+    return None
+
+
+def con_fotos_emf(p):
+    """El .xlsx con sus fotos EMF pasadas a PNG: openpyxl descarta las EMF."""
+    z = zipfile.ZipFile(p)
+    if not any(n.lower().endswith('.emf') for n in z.namelist()):
+        return p
+    sal, malas = io.BytesIO(), 0
+    with zipfile.ZipFile(sal, 'w') as w:
+        for n in z.namelist():
+            b = z.read(n)
+            if n.lower().endswith('.emf'):
+                png = emf_a_png(b)
+                malas += png is None
+                b = png or b
+            w.writestr(n, b)
+    if malas:
+        avisos.append(f'{p.name}: {malas} fotos EMF no se pudieron leer y no se muestran')
+    return sal
+
+
 def leer_gerencia(p):
-    wb = openpyxl.load_workbook(p, data_only=True)
+    wb = openpyxl.load_workbook(con_fotos_emf(p), data_only=True)
     hh = wb['HH 2026']
     filas = {'hh_huanchor': 4, 'hh_contratistas': 5, 'hh_total': 6, 'accidentabilidad': 7, 'frecuencia': 8, 'severidad': 9}
     meses = []
