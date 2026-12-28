@@ -171,7 +171,10 @@ def leer_resumen_mensual(p):
                     'sanmateo_mwh': r(num(row[4]), 2), 'md_g1_mw': r(num(row[5])), 'md_g2_mw': r(num(row[6])),
                     'md_total_mw': r(num(row[7])), 'q_turb_m3s': r(num(row[11])),
                     'fp_pct': r((g1 + g2) / (POT_EFECTIVA_MW * 24) * 100, 2)})
-    return out
+    # El formato trae en 0 los días del mes aún sin llenar: se descartan los posteriores al último con generación,
+    # igual que en leer_registro_mensual. Una parada en medio del mes sí se conserva con 0.
+    ult = max((x['fecha'] for x in out if x['total_mwh'] > 0), default='')
+    return [x for x in out if x['fecha'] <= ult]
 
 
 def leer_hojas_dia(p):
