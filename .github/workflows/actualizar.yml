@@ -10,19 +10,14 @@ on:
 
 permissions:
   contents: write   # para guardar cmg_coes.csv en el repositorio
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: datos
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,17 +56,10 @@ jobs:
       - name: Procesar formatos
         run: python scripts/build.py
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # La página ya no se publica en GitHub: el ZIP se descarga de esta ejecución y se sube en "Cargar datos"
+      - uses: actions/upload-artifact@v4
         with:
-          path: site
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - name: Reintentar publicación (errores temporales de GitHub Pages)
-        id: deploy2
-        if: steps.deploy.outcome == 'failure'
-        run: sleep 30
-      - id: deploy3
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+          name: datos_huanchor
+          path: site/data
+          if-no-files-found: error
+          retention-days: 7
