@@ -467,7 +467,7 @@ const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','
 const addD=(f,n)=>{const d=new Date(f+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const fpOf=(mwh,n)=>n?mwh/(18.36*24*n)*100:null;
 // factor de planta de cada mes del año en curso, con los días que tienen datos (el mes en curso solo suma los transcurridos)
-const fpMeses=ms=>{const y=dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);return ms.map((_,i)=>{const d=dia.filter(x=>x.fecha.startsWith(y+'-'+String(i+1).padStart(2,'0'))&&ok(x.fecha)&&x.total_mwh!=null);return d.length?fpOf(d3.sum(d,x=>x.total_mwh),d.length):null})};
+const fpMeses=ms=>{const y=dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);return ms.map((_,i)=>{const d=dia.filter(x=>x.fecha.startsWith(y+'-'+String(i+1).padStart(2,'0'))&&ok(x.fecha)&&x.fecha<=(ms.hasta||x.fecha)&&x.total_mwh!=null);return d.length?fpOf(d3.sum(d,x=>x.total_mwh),d.length):null})};
 // leyenda en tabla bajo las barras: una columna por mes, alineada con el gráfico (el gráfico reserva LM px a la izquierda)
 const LM=()=>innerWidth<760?48:170;
 const leyMes=(id,ms)=>{const fp=fpMeses(ms),tb=$(id);tb.replaceChildren();
@@ -628,6 +628,9 @@ const deSemana=(w,de)=>{const cl=x=>(x.fecha+'|'+(x.actividad||x.comentario)).to
     filas=ini=>ger.reportes.filter(r=>r.semana===semanaCoes(ini).n).flatMap(de).map(x=>({x,ok:enSemana(x.fecha,ini,addD(ini,6))})),
     prop=filas(w.ini).filter(o=>o.ok).map(o=>o.x),ya=new Set(prop.map(cl));
   return prop.concat(filas(addD(w.ini,7)).filter(o=>!o.ok&&!ya.has(cl(o.x))).map(o=>o.x))};
+// Tabla mensual con lo generado y entregado solo hasta el cierre de la semana (la proyección queda por mes completo)
+const mesesAl=fin=>{const M=mes.filter(x=>x.mes!=='TOTAL'),y=dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);if(fin.slice(0,4)<y)return M; // semana de otro año: la tabla es del año en curso
+  const r=M.map((x,i)=>{const d=dia.filter(z=>z.fecha.startsWith(`${y}-${String(i+1).padStart(2,'0')}`)&&z.fecha<=fin&&ok(z.fecha)&&z.total_mwh!=null),s=k=>d.length?d3.sum(d,z=>z[k]||0)/1000:null;return{...x,real_gwh:s('total_mwh'),sein_gwh:s('sanmateo_mwh')}});r.hasta=fin;return r};
 const rResSem=()=>{
   const ini=$('selRS').value;if(!ini)return;const w=semanaDatos(ini),p=semanaDatos(addD(ini,-7));
   $('rsInfo').textContent=`${dmy(w.ini)} al ${dmy(w.fin)}`+(w.cerrada?' · semana cerrada':` · en curso, ${dias(w.dias)} con datos`);
@@ -640,12 +643,12 @@ const rResSem=()=>{
   [['sSST','sst'],['sMA','ma'],['sRS','rs']].forEach(([id,k])=>{const a=deSemana(p,r=>r.actividades[k]);lista($(id),[...deSemana(w,r=>r.actividades[k]),...(a.length?[{sep:`Semana anterior (S${p.n})`},...a]:[])])});
   // 2. Producción
   $('sGen').textContent=T(w.gen);$('sSm').textContent=T(w.sm);$('sFp').textContent=P(w.fp);delta($('sGenD'),w.dias?w.gen/w.dias:null,p.dias?p.gen/p.dias:null,{ref:'S'+p.n+(w.cerrada?'':' (prom. diario)')});
-  const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mes.filter(x=>x.mes!=='TOTAL'),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
+  const y=+w.fin.slice(0,4),yD=dia.filter(x=>x.fecha.startsWith(y+'-')&&x.fecha<=w.fin&&ok(x.fecha)&&x.total_mwh!=null),ms=mesesAl(w.fin),anioMes=y===+dia.filter(x=>x.total_mwh!=null).map(x=>x.fecha).sort().pop().slice(0,4);
   const gA=d3.sum(yD,x=>x.total_mwh)/1000,pA=d3.sum(yD,x=>x.proy_mwh||0)/1000;
   const pY=anioMes?d3.sum(ms,x=>x.proy_gwh||0):null;const pPrev=anioMes?d3.sum(ms,x=>x.anterior_gwh||0):0;hbar($('sAnioG'),[{n:`Año anterior (${y-1})`,v:pPrev||null,c:'var(--muted)'},{n:'Esperado anual',v:pY||null,c:'var(--c3,var(--muted))'},{n:'Real',v:gA,f:pY&&pY>gA?pY-gA:0,c:'var(--c1)'},{n:'Esperado',v:pA||null,c:'var(--c2)'}],gA&&pA?`Real: ${P(gA/pA*100)} de lo esperado a la fecha`+(pY?` · ${P(gA/pY*100)} del esperado anual`:''):'');$('sProyA').textContent=anioMes?T(d3.sum(ms,x=>x.proy_gwh||0)):'—';
   xy($('sMes'),{kind:'bar',labels:ms.map(x=>x.mes),series:[{name:'Proyectada',vals:ms.map(x=>x.proy_gwh),color:'var(--c2)'},{name:'Real',vals:ms.map(x=>x.real_gwh),color:'var(--c1)'},serieFp(ms)],unit:'GWh',l:LM(),nolegend:true,aria:'Energía mensual'});leyMes('lgSMes',ms);
   const th=document.createElement('tr');['Central Hidroeléctrica Huanchor',...ms.map(x=>x.mes),'TOTAL'].forEach(t=>th.append(Object.assign(document.createElement('th'),{textContent:t})));$('sThMes').replaceChildren(th);
-  const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],['Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
+  const tm=$('sTbMes');tm.replaceChildren();[['Energía generada año anterior','anterior_gwh'],['Energía proyectada','proy_gwh'],[ms.hasta&&ok(w.fin)?`Energía generada (al ${dmy(w.fin).slice(0,5)})`:'Energía generada','real_gwh'],['Entregada al SEIN (SE San Mateo)','sein_gwh']].forEach(([n,k])=>row(tm,[n,...ms.map(x=>x[k]==null?'':fmt(x[k])),fmt(d3.sum(ms,x=>x[k]||0))],['h']));filasFp(tm,ms);
   // 3. Hidrología
   $('sYura').textContent=T(w.yura);delta($('sYuraD'),w.yura,p.yura,{ref:'S'+p.n});
   if(yura.anios){const ys=yura.anios.filter(a=>a.anio>=y-4&&a.anio<=y);
